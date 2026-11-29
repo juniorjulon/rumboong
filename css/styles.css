@@ -78,7 +78,9 @@ img { max-width: 100%; display: block; }
 
 /* ========== Navbar ========== */
 .navbar { position: fixed; left: 0; right: 0; z-index: 100; transition: background 0.3s, box-shadow 0.3s, top 0.3s ease; }
-.navbar.scrolled { background: rgba(255,255,255,0.97); backdrop-filter: blur(10px); box-shadow: 0 2px 20px rgba(0,0,0,0.08); }
+/* Fondo blanco sin backdrop-filter: el desenfoque no se notaba (fondo casi opaco)
+   y obligaba a redibujar la barra en cada cuadro de scroll en todas las secciones. */
+.navbar.scrolled { background: #fff; box-shadow: 0 2px 20px rgba(0,0,0,0.08); }
 .navbar .nav-inner { display: flex; align-items: center; justify-content: space-between; padding: 0.85rem var(--site-gutter); max-width: calc(var(--site-max-width) + var(--site-gutter) + var(--site-gutter)); margin: 0 auto; gap: 1rem; }
 .navbar .logo { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; letter-spacing: -0.5px; color: #fff; transition: color 0.3s; flex-shrink: 0; }
 .navbar.scrolled .logo { color: var(--rumbo-navy); }
@@ -495,7 +497,7 @@ img { max-width: 100%; display: block; }
 .activity-slide { flex-shrink: 0; padding: 0 0.75rem; display: flex; }
 .carousel-track.single .activity-slide { flex: 0 0 auto; width: 520px; max-width: 90vw; display: flex; }
 
-.act-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; display: flex; flex-direction: column; transition: transform .3s, border-color .3s, box-shadow .3s; flex: 1; will-change: transform; }
+.act-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; display: flex; flex-direction: column; transition: transform .3s, border-color .3s, box-shadow .3s; flex: 1; }
 @media (hover: hover) { .act-card:hover { transform: translateY(-4px); border-color: var(--rumbo-sky); box-shadow: var(--shadow-md); } }
 
 /* Mini-carrusel de fotos */

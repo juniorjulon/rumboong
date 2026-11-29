@@ -419,6 +419,6 @@ git push
 
 ### Versión actual
 
-`css/styles.css?v=15` y `js/main.js?v=15`
+`css/styles.css?v=16` y `js/main.js?v=16`
 
 Actualiza este número cada vez que lo incrementes para tener registro.

@@ -155,6 +155,17 @@ mobileMenu.querySelectorAll('a').forEach(function (a) {
   });
 })();
 
+/* --- Flecha del hero: solo rebota mientras el hero se ve ---
+   Una animación infinita fuera de pantalla sigue gastando trabajo en cada cuadro. */
+(function () {
+  var hero   = document.querySelector('.hero');
+  var flecha = document.querySelector('.hero-scroll-arrow');
+  if (!hero || !flecha || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(function (entries) {
+    flecha.style.animationPlayState = entries[entries.length - 1].isIntersecting ? 'running' : 'paused';
+  }).observe(hero);
+})();
+
 /* --- Protección fotos de equipo (clic derecho y arrastre) --- */
 document.querySelectorAll('.team-avatar').forEach(function (el) {
   el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -246,7 +257,7 @@ if (actSection && actSection.dataset.autoplay === 'true' && !prefersReducedMotio
   var reanudarMini = function () { actEnPausa = false; actualizarMini(); };
   if (!actEnPantalla) {
     new IntersectionObserver(function (entries) {
-      actEnPantalla = entries[0].isIntersecting;
+      actEnPantalla = entries[entries.length - 1].isIntersecting;
       actualizarMini();
     }).observe(actSection);
   }
@@ -375,7 +386,13 @@ addSwipe('activities');
 initCarousel('team',       'team-track',       'team-outer');
 addSwipe('team');
 
+/* En el celular, la barra del navegador aparece y se esconde al hacer scroll y eso
+   dispara 'resize' con solo el alto cambiado. Los carruseles solo dependen del ancho:
+   si no cambió, no se recalcula nada (y no vuelven al inicio mientras la persona baja). */
+var anchoCarruseles = window.innerWidth;
 window.addEventListener('resize', function () {
+  if (window.innerWidth === anchoCarruseles) return;
+  anchoCarruseles = window.innerWidth;
   ['activities', 'team'].forEach(function (name) {
     var c = carousels[name];
     if (!c || c.track.classList.contains('single')) return;
