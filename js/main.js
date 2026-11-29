@@ -19,7 +19,13 @@ var RUMBO_CARGA = (function () {
     if (terminado) return;
     terminado = true;
     document.documentElement.classList.remove('is-loading');
-    if (loader) loader.classList.add('is-done');
+    if (loader) {
+      loader.classList.add('is-done');
+      /* Tras el desvanecido (0,55 s) se quita del todo: si solo quedara oculta,
+         sus animaciones (estrellas, cohete, llama, barra) seguirían corriendo
+         y harían lento el scroll de toda la página. */
+      setTimeout(function () { loader.style.display = 'none'; }, 600);
+    }
     while (pendientes.length) { pendientes.shift()(); }
   }
 
@@ -224,15 +230,31 @@ function stopMiniAutoplay() {
 
 initMiniCarousels();
 
-/* Leer configuración de auto-avance desde el atributo data-autoplay de la sección */
+/* Leer configuración de auto-avance desde el atributo data-autoplay de la sección.
+   Solo avanza mientras la sección está en pantalla y sin el mouse o el foco encima:
+   fuera de pantalla no gasta trabajo del navegador mientras la persona hace scroll. */
 var actSection = document.getElementById('actividades');
 if (actSection && actSection.dataset.autoplay === 'true' && !prefersReducedMotion) {
   AUTOPLAY_MS   = parseInt(actSection.dataset.autoplayMs, 10) || 3000;
-  startMiniAutoplay();
-  actSection.addEventListener('mouseenter', stopMiniAutoplay);
-  actSection.addEventListener('mouseleave', startMiniAutoplay);
-  actSection.addEventListener('focusin', stopMiniAutoplay);
-  actSection.addEventListener('focusout', startMiniAutoplay);
+  var actEnPantalla = !('IntersectionObserver' in window);
+  var actEnPausa    = false;
+  var actualizarMini = function () {
+    if (actEnPantalla && !actEnPausa) startMiniAutoplay();
+    else stopMiniAutoplay();
+  };
+  var pausarMini   = function () { actEnPausa = true;  actualizarMini(); };
+  var reanudarMini = function () { actEnPausa = false; actualizarMini(); };
+  if (!actEnPantalla) {
+    new IntersectionObserver(function (entries) {
+      actEnPantalla = entries[0].isIntersecting;
+      actualizarMini();
+    }).observe(actSection);
+  }
+  actualizarMini();
+  actSection.addEventListener('mouseenter', pausarMini);
+  actSection.addEventListener('mouseleave', reanudarMini);
+  actSection.addEventListener('focusin', pausarMini);
+  actSection.addEventListener('focusout', reanudarMini);
 }
 
 /* --- Carruseles ---
