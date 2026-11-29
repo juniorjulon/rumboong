@@ -321,7 +321,7 @@
     var a = auto ? null : asesorPorId(E.asesor);
     $('#tituloHorario').textContent = E.plan === 'pack' ? 'Elige 3 horarios (en días distintos)' : 'Elige día y hora';
     $('#subHorario').textContent = (auto ? 'Horarios de todo el equipo especialista en tu tema' : 'Horarios de ' + (a ? a.nombre : '')) +
-      ' · hora de Lima · sesiones de 60 minutos.';
+      ' · hora de Lima · sesiones de 45 minutos.';
 
     R.rpc('slots_disponibles', { p_miembro: auto ? null : E.asesor, p_tema: auto ? (E.tema || null) : null })
       .then(function (slots) {
@@ -560,7 +560,7 @@
     var filas = [
       ['Asesor(a)', a ? a.nombre : 'RUMBO elige (especialista disponible)'],
       ['Tema', tema ? tema.nombre : '—'],
-      ['Plan', E.plan === 'pack' ? 'Pack de 3 sesiones' : 'Sesión individual (60 min)']
+      ['Plan', E.plan === 'pack' ? 'Pack de 3 sesiones' : 'Sesión individual (45 min)']
     ];
     var html = filas.map(function (f) { return '<div class="res-fila"><span>' + esc(f[0]) + '</span><span>' + esc(f[1]) + '</span></div>'; }).join('');
     html += '<div class="res-fila"><span>' + (E.elegidos.length > 1 ? 'Sesiones' : 'Fecha') + '</span><span>' +

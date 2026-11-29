@@ -428,6 +428,72 @@ if ('IntersectionObserver' in window) {
   });
 }
 
+/* --- Asesorías: el precio cuenta desde 0 y un brillo suave sigue al mouse ---
+   El HTML ya trae el precio real (S/ 20). Cuando la tarjeta aparece, el número sube
+   de 0 a ese precio en poco más de un segundo y se queda ahí. Si algo falla (o la
+   persona pidió "reducir movimiento"), se ve el precio real desde el inicio. */
+(function () {
+  var tarjeta = document.querySelector('.ase-card');
+  if (!tarjeta) return;
+  var calma = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var monto = tarjeta.querySelector('[data-contar]');
+  var textoFinal = monto ? monto.textContent : '';
+  var digitos = textoFinal.search(/\d/);
+  var meta = digitos >= 0 ? parseInt(textoFinal.slice(digitos), 10) : 0;
+  if (monto && meta > 0 && !calma && 'IntersectionObserver' in window && window.requestAnimationFrame) {
+    var prefijo = textoFinal.slice(0, digitos);
+    /* Mismos márgenes que el observador de .fade-up: el 0 aparece cuando la tarjeta
+       todavía es transparente, nunca como precio quieto */
+    var vigia = new IntersectionObserver(function (entries) {
+      if (!entries[entries.length - 1].isIntersecting) return;
+      vigia.disconnect();
+      if (document.visibilityState === 'hidden') return;
+      /* Empieza junto con la entrada de la tarjeta (en computadora entra 0,45 s después) */
+      var retraso = (parseFloat(getComputedStyle(tarjeta).transitionDelay) || 0) * 1000;
+      var DURA = 1100, inicio = performance.now() + retraso, listo = false;
+      function terminar() {
+        if (listo) return;
+        listo = true;
+        monto.textContent = textoFinal;
+      }
+      monto.textContent = prefijo + '0';
+      requestAnimationFrame(function paso(ahora) {
+        if (listo) return;
+        var t = Math.max(0, Math.min(1, (ahora - inicio) / DURA));
+        if (t >= 1) { terminar(); return; }
+        monto.textContent = prefijo + Math.round(meta * (1 - Math.pow(1 - t, 3)));
+        requestAnimationFrame(paso);
+      });
+      /* Red de seguridad: si el navegador frena la animación, igual queda el precio real */
+      setTimeout(terminar, retraso + DURA + 1500);
+      window.addEventListener('beforeprint', terminar);
+    }, { threshold: 0.05, rootMargin: '0px 0px -20px 0px' });
+    vigia.observe(tarjeta);
+  }
+
+  /* Brillo: solo en computadoras con mouse. Se mueve una vez por cuadro como máximo
+     y solo cambia el elemento del brillo, no el resto de la tarjeta. */
+  var brillo = tarjeta.querySelector('.ase-brillo');
+  if (!brillo || calma || !window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  var px = 0, py = 0, programado = false, encendido = false;
+  function moverBrillo() {
+    programado = false;
+    var r = tarjeta.getBoundingClientRect();
+    brillo.style.setProperty('--x', Math.round(px - r.left) + 'px');
+    brillo.style.setProperty('--y', Math.round(py - r.top) + 'px');
+  }
+  tarjeta.addEventListener('pointermove', function (e) {
+    px = e.clientX; py = e.clientY;
+    if (!encendido) { encendido = true; moverBrillo(); tarjeta.classList.add('con-brillo'); return; }
+    if (!programado) { programado = true; requestAnimationFrame(moverBrillo); }
+  });
+  tarjeta.addEventListener('pointerleave', function () {
+    encendido = false;
+    tarjeta.classList.remove('con-brillo');
+  });
+})();
+
 /* --- Dropdown "Recursos" (desktop + mobile acordeón) --- */
 (function () {
   /* === Desktop === */

@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Open+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=16">
+  <link rel="stylesheet" href="css/styles.css?v=17">
   <script>
     /* Bloquea el scroll mientras se muestra la pantalla de carga.
        El temporizador es una red de seguridad: si main.js fallara,
@@ -725,31 +725,40 @@
     </div>
   </section>
 
-  <!-- ═══ Asesorías personalizadas (resumen; por ahora la reserva se coordina por WhatsApp) ═══ -->
+  <!-- ═══ Asesorías personalizadas (resumen; la reserva se hace en asesorias.html) ═══ -->
   <section id="asesorias" class="ase-section">
     <div class="container">
       <div class="ase-grid">
         <div class="ase-texto fade-up">
           <span class="eyebrow">Acompañamiento</span>
           <h2 class="ase-title">Asesorías personalizadas <em>1 a 1</em></h2>
-          <p class="ase-lede">Reserva una sesión por Google Meet con alguien del equipo RUMBO. Eliges el tema, la persona y el horario en tiempo real.</p>
+          <p class="ase-lede">Una sesión por Google Meet con alguien del equipo RUMBO. Tú eliges el tema, la persona y el horario.</p>
           <ul class="ase-temas" aria-label="Temas de asesoría">
             <li>Becas y financiamiento</li><li>Orientación vocacional</li><li>Elección de universidad</li>
             <li>CV y perfil profesional</li><li>Entrevistas</li><li>Bienestar académico</li>
           </ul>
           <div class="ase-acciones">
-            <a href="asesorias.html" class="btn btn-primary">Reservar mi asesoría</a>
-            <a href="asesorias.html#como" class="ase-link">¿Cómo funciona? →</a>
-            <a href="mi-reserva.html" class="ase-link">Ya reservé: ver mi reserva →</a>
+            <a href="asesorias.html" class="ase-btn ase-btn-principal">Reservar mi asesoría</a>
+            <a href="mi-reserva.html" class="ase-btn ase-btn-linea">Ya reservé</a>
           </div>
         </div>
+        <!-- El precio real está escrito aquí (S/ 20). Al aparecer la tarjeta, js/main.js solo
+             lo hace contar desde 0 hasta ese número; para cambiar el precio, cambia este texto. -->
         <div class="ase-card fade-up">
-          <div class="ase-precio"><span>Desde</span><strong>S/ 20</strong><span>por sesión de 45 min</span></div>
+          <span class="ase-brillo" aria-hidden="true"></span>
+          <div class="ase-card-cabeza">
+            <p class="ase-precio">
+              <span>Desde</span>
+              <span class="ase-precio-fila"><strong class="ase-monto" data-contar>S/ 20</strong> por sesión</span>
+            </p>
+            <span class="ase-duracion">45 min en Google Meet</span>
+          </div>
+          <h3 class="ase-subtitulo">Cómo funciona</h3>
           <ol class="ase-pasos">
-            <li><span><b>Eliges</b> tema, asesor y horario libre.</span></li>
-            <li><span><b>Pagas</b> por Yape o Plin y subes la captura.</span></li>
-            <li><span><b>Recibes</b> el link de Meet y un diagnóstico previo.</span></li>
-            <li><span><b>Te llevas</b> un plan de acción y seguimiento por WhatsApp.</span></li>
+            <li><b>Eliges</b> <span>Tema, asesor y horario disponible.</span></li>
+            <li><b>Pagas</b> <span>Por Yape o Plin y subes la captura.</span></li>
+            <li><b>Recibes</b> <span>El link de Meet y un diagnóstico previo.</span></li>
+            <li><b>Te llevas</b> <span>Un plan de acción y seguimiento por WhatsApp.</span></li>
           </ol>
           <p class="ase-nota">¿No puedes pagarlo? Sorteamos asesorías gratuitas financiadas por donantes en <a href="https://www.instagram.com/rumbo.ong/" target="_blank" rel="noopener noreferrer">@rumbo.ong</a>.</p>
         </div>
@@ -1014,7 +1023,7 @@
     </div>
   </div>
 
-  <script src="js/main.js?v=16"></script>
+  <script src="js/main.js?v=17"></script>
 
 </body>
 </html>

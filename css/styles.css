@@ -1410,24 +1410,88 @@ html.is-loading body { overflow: hidden; }
 /* ========== Asesorías personalizadas (bloque de inicio) ========== */
 .nav-links a.nav-asesorias { color: var(--rumbo-amber); }
 .navbar.scrolled .nav-links a.nav-asesorias { color: var(--rumbo-coral); }
-.ase-section { background: var(--bg); padding: clamp(44px, 6vw, 84px) 0; }
-.ase-grid { display: grid; grid-template-columns: 1fr; gap: clamp(24px, 4vw, 48px); align-items: center; }
-@media (min-width: 900px) { .ase-grid { grid-template-columns: 1.15fr 1fr; } }
-.ase-title { font-family: var(--font-display); font-size: clamp(28px, 3.6vw, 44px); line-height: 1.1; letter-spacing: -0.02em; font-weight: 800; color: var(--ink); margin: 6px 0 14px; }
+/* Diseño "Ficha limpia": texto a la izquierda y tarjeta blanca a la derecha
+   (en celular, una debajo de la otra). */
+.ase-section { --ase-ease: cubic-bezier(.2,.7,.2,1); --ase-pop: cubic-bezier(.3,1.6,.5,1); background: var(--bg); padding: clamp(64px, 9vw, 112px) 0; font-weight: 400; }
+.ase-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(40px, 5vw, 64px); align-items: start; max-width: 1160px; margin: 0 auto; }
+@media (min-width: 980px) { .ase-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.ase-texto { display: flex; flex-direction: column; gap: 28px; }
+.ase-texto .eyebrow { margin: 0; gap: 12px; letter-spacing: .18em; color: var(--rumbo-navy); }
+.ase-texto .eyebrow::before { width: 28px; height: 2px; background: var(--rumbo-coral); transform-origin: left; }
+.ase-title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(34px, 5vw, 60px); line-height: 1.02; letter-spacing: -0.03em; color: var(--ink); text-wrap: balance; }
 .ase-title em { font-style: normal; color: var(--rumbo-coral); }
-.ase-lede { font-size: clamp(15px, 1.5vw, 17px); line-height: 1.65; color: var(--ink-soft); margin-bottom: 20px; max-width: 560px; }
-.ase-temas { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
-.ase-temas li { font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; padding: 6px 12px; border-radius: 999px; background: var(--rumbo-sky-mist); color: var(--rumbo-navy); }
-.ase-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
-.ase-link { font-family: var(--font-display); font-weight: 600; font-size: 0.88rem; color: var(--rumbo-navy); }
-.ase-link:hover { color: var(--rumbo-coral); }
-.ase-card { background: var(--rumbo-navy-deep); color: #fff; border-radius: var(--r-lg); padding: clamp(24px, 3vw, 34px); position: relative; overflow: hidden; }
-.ase-card::after { content: ''; position: absolute; right: -90px; top: -90px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(107,197,210,.28), transparent 70%); pointer-events: none; }
-.ase-precio { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; font-size: 13.5px; color: rgba(255,255,255,.75); }
-.ase-precio strong { font-family: var(--font-display); font-size: 40px; font-weight: 800; color: var(--rumbo-amber); letter-spacing: -0.02em; line-height: 1; }
-.ase-pasos { list-style: none; counter-reset: paso; display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
-.ase-pasos li { counter-increment: paso; display: flex; gap: 12px; align-items: flex-start; font-size: 14.5px; line-height: 1.5; color: rgba(255,255,255,.88); }
-.ase-pasos li::before { content: counter(paso); width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.12); color: var(--rumbo-amber); font-family: var(--font-display); font-weight: 700; font-size: 12px; display: grid; place-items: center; flex-shrink: 0; }
-.ase-pasos b { color: #fff; font-weight: 600; }
-.ase-nota { font-size: 12.5px; line-height: 1.55; color: rgba(255,255,255,.7); border-top: 1px solid rgba(255,255,255,.14); padding-top: 14px; }
-.ase-nota a { color: var(--rumbo-amber); text-decoration: underline; }
+.ase-lede { margin: 0; max-width: 520px; font-size: clamp(16px, 1.6vw, 19px); line-height: 1.6; color: var(--ink-soft); text-wrap: pretty; }
+.ase-temas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; max-width: 520px; font-size: 16px; line-height: 1.4; color: var(--ink); }
+.ase-temas li { display: flex; gap: 10px; align-items: baseline; }
+.ase-temas li::before { content: '✓'; content: '✓' / ''; flex-shrink: 0; color: var(--rumbo-coral); font-weight: 700; }
+.ase-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
+
+/* Botones de la sección: principal azul y secundario con borde */
+.ase-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 15px 30px; border: 2px solid transparent; border-radius: 999px; font-family: var(--font-display); font-weight: 700; font-size: 15px; line-height: 1.2; text-align: center; transition: transform .25s, box-shadow .25s, background-color .25s, border-color .25s, color .25s; }
+.ase-btn-principal { background: var(--rumbo-navy); border-color: var(--rumbo-navy); color: #fff; }
+.ase-btn-principal:hover { background: var(--rumbo-navy-deep); border-color: var(--rumbo-navy-deep); color: #fff; transform: translateY(-2px); box-shadow: 0 12px 24px -12px rgba(0,79,140,.6); }
+.ase-btn-linea { border-color: rgba(0,79,140,.25); color: var(--rumbo-navy); }
+.ase-btn-linea:hover { border-color: var(--rumbo-navy); transform: translateY(-2px); }
+.ase-btn:focus-visible { outline: 3px solid var(--rumbo-sky); outline-offset: 3px; }
+
+/* Tarjeta blanca con precio, duración y pasos */
+.ase-card { position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: clamp(24px, 3.4vw, 40px); box-shadow: 0 24px 48px -32px rgba(0,52,94,.35); }
+.ase-card > :not(.ase-brillo) { position: relative; }
+/* Brillo suave que sigue al mouse (main.js mueve --x y --y; solo en computadoras con mouse) */
+.ase-brillo { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; background: radial-gradient(420px circle at var(--x, 50%) var(--y, 50%), rgba(29,120,116,.10), transparent 65%); }
+.ase-card.con-brillo .ase-brillo { opacity: 1; }
+.ase-card-cabeza { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
+.ase-precio { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 14px; color: var(--ink-soft); }
+.ase-precio-fila { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 15px; }
+.ase-monto { font-family: var(--font-display); font-weight: 800; font-size: clamp(44px, 5vw, 56px); line-height: 1; letter-spacing: -0.02em; color: var(--rumbo-navy); font-variant-numeric: tabular-nums; }
+.ase-duracion { padding: 7px 12px; border-radius: 999px; background: rgba(29,120,116,.1); color: var(--rumbo-coral); font-family: var(--font-mono); font-weight: 500; font-size: 12px; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; }
+.ase-subtitulo { margin: 28px 0 8px; font-family: var(--font-mono); font-weight: 500; font-size: 12px; line-height: 1.4; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-soft); }
+.ase-pasos { list-style: none; margin: 0; padding: 0; counter-reset: paso; }
+.ase-pasos li { counter-increment: paso; display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line-soft); }
+.ase-pasos li:last-child { border-bottom: 0; }
+.ase-pasos li::before { content: counter(paso, decimal-leading-zero); content: counter(paso, decimal-leading-zero) / ''; grid-row: 1 / span 2; font-family: var(--font-display); font-weight: 700; font-size: 15px; line-height: 22px; color: var(--rumbo-coral); }
+.ase-pasos b { grid-column: 2; font-family: var(--font-display); font-weight: 700; font-size: 17px; line-height: 22px; color: var(--ink); }
+.ase-pasos span { grid-column: 2; margin-top: 3px; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+.ase-nota { margin: 16px 0 0; padding: 16px 18px; border-radius: 12px; background: var(--bg); font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+.ase-nota a { color: var(--rumbo-navy); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.ase-nota a:hover { color: var(--rumbo-coral); }
+
+@media (max-width: 480px) {
+  .ase-temas { gap: 12px 16px; font-size: 15px; }
+  .ase-acciones .ase-btn { flex: 1 1 auto; }
+  .ase-pasos li { grid-template-columns: 30px minmax(0, 1fr); column-gap: 10px; }
+}
+
+/* Entrada escalonada cuando la sección aparece (main.js agrega .visible).
+   Con "reducir movimiento" no se anima nada: todo se ve quieto. */
+@media (prefers-reduced-motion: no-preference) {
+  .ase-texto.fade-up { opacity: 1; transform: none; transition: none; }
+  .ase-texto > * { opacity: 0; transform: translateY(28px); transition: opacity .7s var(--ase-ease), transform .7s var(--ase-ease); }
+  .ase-texto.visible > * { opacity: 1; transform: none; }
+  .ase-texto > :nth-child(2) { transition-delay: .09s; }
+  .ase-texto > :nth-child(3) { transition-delay: .18s; }
+  .ase-texto > :nth-child(4) { transition-delay: .27s; }
+  .ase-texto > :nth-child(5) { transition-delay: .36s; }
+  .ase-texto .eyebrow::before { transform: scaleX(0); transition: transform .6s var(--ase-ease) .15s; }
+  .ase-texto.visible .eyebrow::before { transform: none; }
+  .ase-temas li::before { opacity: 0; transform: scale(.3); transition: opacity .45s var(--ase-pop), transform .45s var(--ase-pop); }
+  .ase-texto.visible .ase-temas li::before { opacity: 1; transform: none; }
+  .ase-temas li:nth-child(1)::before { transition-delay: .45s; }
+  .ase-temas li:nth-child(2)::before { transition-delay: .52s; }
+  .ase-temas li:nth-child(3)::before { transition-delay: .59s; }
+  .ase-temas li:nth-child(4)::before { transition-delay: .66s; }
+  .ase-temas li:nth-child(5)::before { transition-delay: .73s; }
+  .ase-temas li:nth-child(6)::before { transition-delay: .80s; }
+  /* La tarjeta entra un poco después del texto cuando están lado a lado */
+  .ase-card { --ase-retraso: 0s; transition: opacity .7s var(--ase-ease) var(--ase-retraso), transform .7s var(--ase-ease) var(--ase-retraso); }
+  .ase-pasos li { opacity: 0; transform: translateX(-16px); transition: opacity .7s var(--ase-ease), transform .7s var(--ase-ease); }
+  .ase-card.visible .ase-pasos li { opacity: 1; transform: none; }
+  .ase-pasos li:nth-child(1) { transition-delay: calc(var(--ase-retraso) + .25s); }
+  .ase-pasos li:nth-child(2) { transition-delay: calc(var(--ase-retraso) + .42s); }
+  .ase-pasos li:nth-child(3) { transition-delay: calc(var(--ase-retraso) + .59s); }
+  .ase-pasos li:nth-child(4) { transition-delay: calc(var(--ase-retraso) + .76s); }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 980px) {
+  .ase-card { --ase-retraso: .45s; }
+}

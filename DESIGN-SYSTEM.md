@@ -320,6 +320,8 @@ Comprueba que el QR quede nítido antes de publicar.
 | Llama del cohete | 0.42s / 0.28s alternate | ease-in-out | `.loader-flame`, `.loader-flame-inner` |
 | Desvanecido del loader | 550ms | ease | `.rumbo-loader.is-done` |
 | Entrada del pop-up | 420ms | `cubic-bezier(.2,.8,.2,1)` | `.pop-modal.is-open .pop-card` |
+| Entrada de Asesorías | 700ms, escalonada (texto 0 a 0,36 s; pasos hasta 1,2 s) | `cubic-bezier(.2,.7,.2,1)` | `.ase-texto.visible > *`, `.ase-card.visible .ase-pasos li` |
+| Conteo del precio de Asesorías | 1,1 s, empieza con la tarjeta | ease-out cúbico | `[data-contar]` en `.ase-card` (`js/main.js`) |
 
 ---
 
@@ -334,10 +336,11 @@ Comprueba que el QR quede nítido antes de publicar.
 | 5 | Pilares | `--rumbo-navy-deep` #00345E | OSCURO |
 | 6 | Actividades | `--surface` #FFFFFF | claro (blanco limpio tras oscuro) |
 | 7 | Equipo | `--bg-cream` #F1F1EB | claro (crema cálido) |
-| 8 | Únete | `--rumbo-navy` #004F8C | OSCURO |
-| 9 | FAQ | `--bg` #F9F9F4 | claro (tras oscuro) |
-| 10 | Contacto | `--bg-cream` #F1F1EB | claro (crema cálido) |
-| 11 | Footer | `--rumbo-navy` #004F8C | OSCURO |
+| 8 | Asesorías | `--bg` #F9F9F4 | claro (tarjeta blanca) |
+| 9 | Únete | `--rumbo-navy` #004F8C | OSCURO |
+| 10 | FAQ | `--bg` #F9F9F4 | claro (tras oscuro) |
+| 11 | Contacto | `--bg-cream` #F1F1EB | claro (crema cálido) |
+| 12 | Footer | `--rumbo-navy` #004F8C | OSCURO |
 
 **Patrón**: oscuro → claro → oscuro → blanco → crema → oscuro → crema → crema → oscuro
 
@@ -419,6 +422,6 @@ git push
 
 ### Versión actual
 
-`css/styles.css?v=16` y `js/main.js?v=16`
+`css/styles.css?v=17` y `js/main.js?v=17`
 
 Actualiza este número cada vez que lo incrementes para tener registro.
