@@ -81,31 +81,37 @@ elimina el bloque completo desde `<div class="activity-slide">` hasta su `</div>
 
 ## 2. equipo
 
+la sección tiene dos pestañas: **líderes** y **voluntarios**. cada persona es un bloque `<li class="eq-card">` dentro de su lista. los números de las pestañas, las páginas del celular y la altura de las tarjetas se calculan solos.
+
 ### agregar un miembro
 
-**paso 1 — sube la foto** a `assets/team/nombre-apellido.jpg`. debe ser cuadrada (400×400 px o más).
+**paso 1: sube la foto** (si la hay) a `assets/team/nombre-apellido.jpg`. debe ser cuadrada (400×400 px o más) y liviana (menos de 200 KB). si no hay foto, la tarjeta muestra una silueta.
 
-**paso 2 — busca** `team-track` en `index.html`. copia un bloque de miembro existente y pégalo antes del `</div>` que cierra el carrusel:
+**paso 2: busca** `id="eqLideres"` (líderes) o `id="eqVoluntarios"` (voluntarios) en `index.html`. copia el bloque de una persona de esa lista y pégalo antes del `</ul>` que la cierra. si la persona tiene linkedin, copia el bloque de alguien que también lo tenga (así se copia el ícono). cada bloque se ve así:
 
 ```html
-<div class="team-slide"><div class="team-card">
-  <div class="team-avatar"><img draggable="false" oncontextmenu="return false" src="assets/team/nombre-apellido.jpg" alt="Nombre Apellido"></div>
-  <h3>Nombre Apellido</h3>
-  <p class="role">Cargo en RUMBO</p>
-  <p class="org">Carrera (Universidad)<br>Puesto en Empresa</p>
-  <a href="https://www.linkedin.com/in/perfil" class="linkedin-link" target="_blank" rel="noopener noreferrer">🔗 LinkedIn</a>
-</div></div>
+<li class="eq-card">
+  <a class="eq-li" href="https://www.linkedin.com/in/perfil" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Nombre Apellido" title="Ver LinkedIn"><span><svg …>…</svg></span></a>
+  <div class="eq-foto"><img src="assets/team/nombre-apellido.jpg" alt="Nombre Apellido" width="76" height="76" loading="lazy" draggable="false" oncontextmenu="return false"></div>
+  <h3 class="eq-nombre">Nombre Apellido</h3>
+  <p class="eq-cargo">Cargo o área en RUMBO</p>
+  <p class="eq-estudios">Carrera (Universidad)</p>
+  <p class="eq-trabajo">Puesto en Empresa</p>
+</li>
 ```
 
-si la persona no tiene linkedin, elimina la línea `<a href=...>`.
+- **sin linkedin:** borra la línea `<a class="eq-li" …>`. la tarjeta no lleva a ningún lado.
+- **sin foto:** deja `<div class="eq-foto"></div>` vacío. sale una silueta.
+- **sin trabajo:** borra la línea `<p class="eq-trabajo">`.
+- **voluntarios:** en `eq-cargo` va solo el área (por ejemplo, `Operaciones`).
 
 ### editar un miembro existente
 
-busca el nombre de la persona y modifica el campo necesario.
+busca el nombre de la persona y modifica el campo necesario. cambia también el `alt` de la foto y el `aria-label` del linkedin si cambias el nombre.
 
 ### eliminar un miembro
 
-elimina el bloque desde `<div class="team-slide">` hasta su `</div></div>` de cierre.
+elimina el bloque desde `<li class="eq-card">` hasta su `</li>`.
 
 ---
 

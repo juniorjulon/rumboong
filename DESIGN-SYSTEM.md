@@ -322,6 +322,10 @@ Comprueba que el QR quede nítido antes de publicar.
 | Entrada del pop-up | 420ms | `cubic-bezier(.2,.8,.2,1)` | `.pop-modal.is-open .pop-card` |
 | Entrada de Asesorías | 700ms, escalonada (texto 0 a 0,36 s; pasos hasta 1,2 s) | `cubic-bezier(.2,.7,.2,1)` | `.ase-texto.visible > *`, `.ase-card.visible .ase-pasos li` |
 | Conteo del precio de Asesorías | 1,1 s, empieza con la tarjeta | ease-out cúbico | `[data-contar]` en `.ase-card` (`js/main.js`) |
+| Pestañas de Equipo (fondo azul) | 400ms | `cubic-bezier(.2,.7,.2,1)` | `.eq-indicador` con `.eq-pestanas[data-activa="1"]` |
+| Anillo dorado de las fotos del Equipo | 1,4 s, escalonado 35ms | `cubic-bezier(.25,.6,.3,1)` | `.eq-anillo-trazo` (`js/main.js`, al aparecer, al cambiar de pestaña o de página) |
+| Entrada de tarjetas del Equipo | 450ms, escalonada 35ms | `cubic-bezier(.2,.7,.2,1)` | `.eq-card` al cambiar de pestaña o con "Ver todos" |
+| Páginas del Equipo en celular | 450ms | `cubic-bezier(.2,.7,.2,1)` | `.eq-lista` (deslizar, flechas y puntos) |
 
 ---
 
@@ -422,6 +426,6 @@ git push
 
 ### Versión actual
 
-`css/styles.css?v=17` y `js/main.js?v=17`
+`css/styles.css?v=18` y `js/main.js?v=18`
 
 Actualiza este número cada vez que lo incrementes para tener registro.

@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Open+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=17">
+  <link rel="stylesheet" href="css/styles.css?v=18">
   <script>
     /* Bloquea el scroll mientras se muestra la pantalla de carga.
        El temporizador es una red de seguridad: si main.js fallara,
@@ -150,6 +150,9 @@
           <a href="universidades.html">🏛️ Universidades y admisión</a>
         </div>
       </div>
+      <!-- Solo en celulares de menos de 390 px, donde no cabe en la barra (css/styles.css) -->
+      <a href="https://chat.whatsapp.com/KsVmqItYyRJ4pqZ1NrZdtC"
+         target="_blank" rel="noopener noreferrer" class="nav-cta nav-cta-menu">Únete a la comunidad</a>
     </div>
   </nav>
 
@@ -610,117 +613,176 @@
     </div>
   </section>
 
-  <section id="equipo" class="section section-cream">
+  <!-- ═══ Equipo: pestañas Líderes / Voluntarios ═══
+       Cada persona es un <li class="eq-card"> (ver guia-contenido.md). Si alguien no tiene
+       foto, deja <div class="eq-foto"></div> vacío y sale una silueta. Si no tiene LinkedIn,
+       borra la línea <a class="eq-li">. Los números de las pestañas, las páginas del celular
+       y la altura de las tarjetas los calcula js/main.js. -->
+  <section id="equipo" class="eq-section">
     <div class="container">
-      <header class="team-head fade-up">
+      <header class="eq-cabeza fade-up">
         <span class="eyebrow">Quiénes somos</span>
-        <h2 class="team-title">Nuestro equipo</h2>
+        <h2 class="eq-titulo">Nuestro equipo</h2>
+        <p class="eq-lede">Profesionales que lideran cada área y voluntarios que hacen posible cada actividad.</p>
+        <div class="eq-pestanas" role="tablist" aria-label="Integrantes de RUMBO" data-activa="0">
+          <span class="eq-indicador" aria-hidden="true"></span>
+          <button type="button" class="eq-pestana" role="tab" id="eqTabLideres" aria-controls="eqLideres" aria-selected="true">Líderes <span class="eq-num">12</span></button>
+          <button type="button" class="eq-pestana" role="tab" id="eqTabVoluntarios" aria-controls="eqVoluntarios" aria-selected="false" tabindex="-1">Voluntarios <span class="eq-num">4</span></button>
+        </div>
       </header>
-      <div class="carousel-outer fade-up" id="team-outer">
-        <div class="carousel-wrapper"><div class="carousel-track" id="team-track">
 
-          <!-- Coordinación General -->
-          <div class="team-slide"><div class="team-card">
-            <div class="team-avatar"><img draggable="false" oncontextmenu="return false" src="assets/team/sheyla-campos.jpg" alt="Sheyla Campos"></div>
-            <h3>Sheyla Campos</h3>
-            <p class="role">Coordinadora General</p>
-            <p class="org">Ingeniera Empresarial (UP)<br>Regional Strategy Specialist en Rappi</p>
-            <a href="https://www.linkedin.com/in/sheyla-campos-gonzales" class="linkedin-link" target="_blank" rel="noopener noreferrer">🔗 LinkedIn</a>
-          </div></div>
+      <div class="eq-cuerpo fade-up">
+        <div class="eq-vista">
+          <div class="eq-panel" id="eqLideres" role="tabpanel" aria-labelledby="eqTabLideres" tabindex="0">
+            <ul class="eq-lista">
+              <!-- Coordinación General -->
+              <li class="eq-card">
+                <a class="eq-li" href="https://www.linkedin.com/in/sheyla-campos-gonzales" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Sheyla Campos" title="Ver LinkedIn"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></span></a>
+                <div class="eq-foto"><img src="assets/team/sheyla-campos.jpg" alt="Sheyla Campos" width="76" height="76" loading="lazy" draggable="false" oncontextmenu="return false"></div>
+                <h3 class="eq-nombre">Sheyla Campos</h3>
+                <p class="eq-cargo">Coordinadora General</p>
+                <p class="eq-estudios">Ingeniera Empresarial (UP)</p>
+                <p class="eq-trabajo">Regional Strategy Specialist en Rappi</p>
+              </li>
+              <li class="eq-card">
+                <a class="eq-li" href="https://www.linkedin.com/in/juniorjulon/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Junior Julón" title="Ver LinkedIn"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></span></a>
+                <div class="eq-foto"><img src="assets/team/web/junior-julon.jpg" alt="Junior Julón" width="76" height="76" loading="lazy" draggable="false" oncontextmenu="return false"></div>
+                <h3 class="eq-nombre">Junior Julón</h3>
+                <p class="eq-cargo">Coordinador General</p>
+                <p class="eq-estudios">Financista (UP)</p>
+                <p class="eq-trabajo">Subgerente de Asesoría de Inversión en BCP</p>
+              </li>
 
-          <div class="team-slide"><div class="team-card">
-            <div class="team-avatar"><img draggable="false" oncontextmenu="return false" src="assets/team/web/junior-julon.jpg" alt="Junior Julón"></div>
-            <h3>Junior Julón</h3>
-            <p class="role">Coordinador General</p>
-            <p class="org">Financista (UP)<br>Subgerente de Asesoría de Inversión en BCP</p>
-            <a href="https://www.linkedin.com/in/juniorjulon/" class="linkedin-link" target="_blank" rel="noopener noreferrer">🔗 LinkedIn</a>
-          </div></div>
+              <!-- Comunicaciones y Marketing -->
+              <li class="eq-card">
+                <a class="eq-li" href="https://www.linkedin.com/in/marianamartinezd/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Mariana Martínez" title="Ver LinkedIn"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></span></a>
+                <div class="eq-foto"><img src="assets/team/web/mariana-martinez.jpg" alt="Mariana Martínez" width="76" height="76" loading="lazy" draggable="false" oncontextmenu="return false"></div>
+                <h3 class="eq-nombre">Mariana Martínez</h3>
+                <p class="eq-cargo">Líder de Comunicaciones y Marketing</p>
+                <p class="eq-estudios">Ingeniera Empresarial (UP)</p>
+                <p class="eq-trabajo">Senior Consultant en MBC</p>
+              </li>
+              <li class="eq-card">
+                <a class="eq-li" href="https://www.linkedin.com/in/luceritomj/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Lucerito Malpartida" title="Ver LinkedIn"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></span></a>
+                <div class="eq-foto"><img src="assets/team/lucerito-malpartida.jpg" alt="Lucerito Malpartida" width="76" height="76" loading="lazy" draggable="false" oncontextmenu="return false"></div>
+                <h3 class="eq-nombre">Lucerito Malpartida</h3>
+                <p class="eq-cargo">Líder de Comunicaciones y Marketing</p>
+                <p class="eq-estudios">Ingeniera de la Información (UP)</p>
+                <p class="eq-trabajo">Enterprise Manager en BBVA</p>
+              </li>
 
-          <!-- Comunicaciones y Marketing -->
-          <div class="team-slide"><div class="team-card">
-            <div class="team-avatar"><img draggable="false" oncontextmenu="return false" src="assets/team/web/mariana-martinez.jpg" alt="Mariana Martínez"></div>
-            <h3>Mariana Martínez</h3>
-            <p class="role">Líder de Comunicaciones y Marketing</p>
-            <p class="org">Ingeniera Empresarial (UP)<br>Senior Consultant en MBC</p>
-            <a href="https://www.linkedin.com/in/marianamartinezd/" class="linkedin-link" target="_blank" rel="noopener noreferrer">🔗 LinkedIn</a>
-          </div></div>
+              <!-- Operaciones -->
+              <li class="eq-card">
+                <a class="eq-li" href="https://www.linkedin.com/in/maria-emilia-arias-condori/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de María Arias" title="Ver LinkedIn"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></span></a>
+                <div class="eq-foto"><img src="assets/team/maria-arias.jpg" alt="María Arias" width="76" height="76" loading="lazy" draggable="false" oncontextmenu="return false"></div>
+                <h3 class="eq-nombre">María Arias</h3>
+                <p class="eq-cargo">Líder de Operaciones</p>
+                <p class="eq-estudios">Ingeniera de la Información (UP)</p>
+                <p class="eq-trabajo">Consultora de Advanced Analytics &amp; IA en Pacífico Seguros</p>
+              </li>
+              <li class="eq-card">
+                <a class="eq-li" href="https://www.linkedin.com/in/breinner-ramos-rodriguez/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Breinner Ramos" title="Ver LinkedIn"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></span></a>
+                <div class="eq-foto"><img src="assets/team/breinner-ramos.jpg" alt="Breinner Ramos" width="76" height="76" loading="lazy" draggable="false" oncontextmenu="return false"></div>
+                <h3 class="eq-nombre">Breinner Ramos</h3>
+                <p class="eq-cargo">Líder de Operaciones</p>
+                <p class="eq-estudios">Ingeniero Empresarial (UP)</p>
+                <p class="eq-trabajo">Account Executive en Tuxpas</p>
+              </li>
 
-          <div class="team-slide"><div class="team-card">
-            <div class="team-avatar"><img draggable="false" oncontextmenu="return false" src="assets/team/lucerito-malpartida.jpg" alt="Lucerito Malpartida"></div>
-            <h3>Lucerito Malpartida</h3>
-            <p class="role">Líder de Comunicaciones y Marketing</p>
-            <p class="org">Ingeniera de la Información (UP)<br>Enterprise Manager en BBVA</p>
-            <a href="https://www.linkedin.com/in/luceritomj/" class="linkedin-link" target="_blank" rel="noopener noreferrer">🔗 LinkedIn</a>
-          </div></div>
+              <!-- Gestión del Aprendizaje -->
+              <li class="eq-card">
+                <a class="eq-li" href="https://www.linkedin.com/in/carlasofiavalderrama/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Carla Valderrama" title="Ver LinkedIn"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></span></a>
+                <div class="eq-foto"><img src="assets/team/web/carla-valderrama.jpg" alt="Carla Valderrama" width="76" height="76" loading="lazy" draggable="false" oncontextmenu="return false"></div>
+                <h3 class="eq-nombre">Carla Valderrama</h3>
+                <p class="eq-cargo">Líder de Gestión del Aprendizaje</p>
+                <p class="eq-estudios">Ingeniera Empresarial (UP)</p>
+                <p class="eq-trabajo">Analista de Proyectos en BPL</p>
+              </li>
+              <li class="eq-card">
+                <a class="eq-li" href="https://www.linkedin.com/in/blanca-mondalgo-murga-125747201/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Blanca Mondalgo" title="Ver LinkedIn"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></span></a>
+                <div class="eq-foto"><img src="assets/team/web/blanca-mondalgo.jpg" alt="Blanca Mondalgo" width="76" height="76" loading="lazy" draggable="false" oncontextmenu="return false"></div>
+                <h3 class="eq-nombre">Blanca Mondalgo</h3>
+                <p class="eq-cargo">Líder de Gestión del Aprendizaje</p>
+                <p class="eq-estudios">Administradora (UP)</p>
+                <p class="eq-trabajo">Analista de Créditos en BCP</p>
+              </li>
 
-          <!-- Operaciones -->
-          <div class="team-slide"><div class="team-card">
-            <div class="team-avatar"><img draggable="false" oncontextmenu="return false" src="assets/team/maria-arias.jpg" alt="María Arias"></div>
-            <h3>María Arias</h3>
-            <p class="role">Líder de Operaciones</p>
-            <p class="org">Ingeniera de la Información (UP)<br>Consultora de Advanced Analytics &amp; IA en Pacífico Seguros</p>
-            <a href="https://www.linkedin.com/in/maria-emilia-arias-condori/" class="linkedin-link" target="_blank" rel="noopener noreferrer">🔗 LinkedIn</a>
-          </div></div>
+              <!-- Growth y Alianzas -->
+              <li class="eq-card">
+                <div class="eq-foto"><img src="assets/team/delvick-pizarro.jpg" alt="Delvick Pizarro" width="76" height="76" loading="lazy" draggable="false" oncontextmenu="return false"></div>
+                <h3 class="eq-nombre">Delvick Pizarro</h3>
+                <p class="eq-cargo">Líder de Growth y Alianzas</p>
+                <p class="eq-estudios">Economista (UP)</p>
+                <p class="eq-trabajo">Subgerente de Riesgo Crediticio en BCP</p>
+              </li>
+              <li class="eq-card">
+                <div class="eq-foto"><img src="assets/team/maritza-choctaya.jpg" alt="Maritza Choctaya" width="76" height="76" loading="lazy" draggable="false" oncontextmenu="return false"></div>
+                <h3 class="eq-nombre">Maritza Choctaya</h3>
+                <p class="eq-cargo">Líder de Growth y Alianzas</p>
+                <p class="eq-estudios">Licenciada en Ciencia Política y Gobierno (PUCP)</p>
+                <p class="eq-trabajo">Oficial de Políticas y Becas Chevening en la Embajada Británica</p>
+              </li>
 
-          <div class="team-slide"><div class="team-card">
-            <div class="team-avatar"><img draggable="false" oncontextmenu="return false" src="assets/team/breinner-ramos.jpg" alt="Breinner Ramos"></div>
-            <h3>Breinner Ramos</h3>
-            <p class="role">Líder de Operaciones</p>
-            <p class="org">Ingeniero Empresarial (UP)<br>Account Executive en Tuxpas</p>
-            <a href="https://www.linkedin.com/in/breinner-ramos-rodriguez/" class="linkedin-link" target="_blank" rel="noopener noreferrer">🔗 LinkedIn</a>
-          </div></div>
+              <!-- Gestión Humana -->
+              <li class="eq-card">
+                <div class="eq-foto"><img src="assets/team/ana-quispe.jpg" alt="Ana Quispe" width="76" height="76" loading="lazy" draggable="false" oncontextmenu="return false"></div>
+                <h3 class="eq-nombre">Ana Quispe</h3>
+                <p class="eq-cargo">Líder de Gestión Humana</p>
+                <p class="eq-estudios">Egresada de Ingeniería Industrial y de Sistemas (UDEP)</p>
+                <p class="eq-trabajo">Practicante de Talento en Falabella Retail</p>
+              </li>
+              <li class="eq-card">
+                <div class="eq-foto"><img src="assets/team/nhayelli-alvaron.jpg" alt="Nhayelli Alvaron" width="76" height="76" loading="lazy" draggable="false" oncontextmenu="return false"></div>
+                <h3 class="eq-nombre">Nhayelli Alvaron</h3>
+                <p class="eq-cargo">Líder de Gestión Humana</p>
+                <p class="eq-estudios">Licenciada en Administración y Marketing (ESAN)</p>
+                <p class="eq-trabajo">Asistente de Performance Digital en Laureate Perú</p>
+              </li>
+            </ul>
+          </div>
+          <!-- data-filas="2": en computadora se ven 2 filas y el botón "Ver todos" muestra el resto -->
+          <div class="eq-panel" id="eqVoluntarios" role="tabpanel" aria-labelledby="eqTabVoluntarios" tabindex="0" data-filas="2" data-ver-todos="Ver todos los voluntarios" hidden>
+            <ul class="eq-lista">
+              <!-- Coordinación General -->
+              <li class="eq-card">
+                <div class="eq-foto"></div>
+                <h3 class="eq-nombre">Angelina Campos</h3>
+                <p class="eq-cargo">Coordinación General</p>
+                <p class="eq-estudios">Estudiante de Ingeniería Industrial (UTEC)</p>
+              </li>
 
-          <!-- Gestión del Aprendizaje -->
-          <div class="team-slide"><div class="team-card">
-            <div class="team-avatar"><img draggable="false" oncontextmenu="return false" src="assets/team/web/carla-valderrama.jpg" alt="Carla Valderrama"></div>
-            <h3>Carla Valderrama</h3>
-            <p class="role">Líder de Gestión del Aprendizaje</p>
-            <p class="org">Ingeniera Empresarial (UP)<br>Analista de Proyectos en BPL</p>
-            <a href="https://www.linkedin.com/in/carlasofiavalderrama/" class="linkedin-link" target="_blank" rel="noopener noreferrer">🔗 LinkedIn</a>
-          </div></div>
+              <!-- Operaciones -->
+              <li class="eq-card">
+                <div class="eq-foto"></div>
+                <h3 class="eq-nombre">Jeharet Amao</h3>
+                <p class="eq-cargo">Operaciones</p>
+                <p class="eq-estudios">Estudiante de Ingeniería de Sistemas (USIL)</p>
+                <p class="eq-trabajo">Analista SIEM en Neprovider</p>
+              </li>
 
-          <div class="team-slide"><div class="team-card">
-            <div class="team-avatar"><img draggable="false" oncontextmenu="return false" src="assets/team/web/blanca-mondalgo.jpg" alt="Blanca Mondalgo"></div>
-            <h3>Blanca Mondalgo</h3>
-            <p class="role">Líder de Gestión del Aprendizaje</p>
-            <p class="org">Administradora (UP)<br>Analista de Créditos en BCP</p>
-            <a href="https://www.linkedin.com/in/blanca-mondalgo-murga-125747201/" class="linkedin-link" target="_blank" rel="noopener noreferrer">🔗 LinkedIn</a>
-          </div></div>
-
-          <!-- Growth y Alianzas -->
-          <div class="team-slide"><div class="team-card">
-            <div class="team-avatar"><img draggable="false" oncontextmenu="return false" src="assets/team/delvick-pizarro.jpg" alt="Delvick Pizarro"></div>
-            <h3>Delvick Pizarro</h3>
-            <p class="role">Líder de Growth y Alianzas</p>
-            <p class="org">Economista (UP)<br>Subgerente de Riesgo Crediticio en BCP</p>
-          </div></div>
-
-          <div class="team-slide"><div class="team-card">
-            <div class="team-avatar"><img draggable="false" oncontextmenu="return false" src="assets/team/maritza-choctaya.jpg" alt="Maritza Choctaya"></div>
-            <h3>Maritza Choctaya</h3>
-            <p class="role">Líder de Growth y Alianzas</p>
-            <p class="org">Licenciada en Ciencia Política y Gobierno (PUCP)<br>Oficial de Políticas y Becas Chevening en la Embajada Británica</p>
-          </div></div>
-
-          <!-- Gestión Humana -->
-          <div class="team-slide"><div class="team-card">
-            <div class="team-avatar"><img draggable="false" oncontextmenu="return false" src="assets/team/ana-quispe.jpg" alt="Ana Quispe"></div>
-            <h3>Ana Quispe</h3>
-            <p class="role">Líder de Gestión Humana</p>
-            <p class="org">Egresada de Ingeniería Industrial y de Sistemas (UDEP)<br>Practicante de Talento en Falabella Retail</p>
-          </div></div>
-
-          <div class="team-slide"><div class="team-card">
-            <div class="team-avatar"><img draggable="false" oncontextmenu="return false" src="assets/team/nhayelli-alvaron.jpg" alt="Nhayelli Alvaron"></div>
-            <h3>Nhayelli Alvaron</h3>
-            <p class="role">Líder de Gestión Humana</p>
-            <p class="org">Licenciada en Administración y Marketing (ESAN)<br>Asistente de Performance Digital en Laureate Perú</p>
-          </div></div>
-
+              <!-- Gestión del Aprendizaje -->
+              <li class="eq-card">
+                <div class="eq-foto"></div>
+                <h3 class="eq-nombre">Alicia Alarcón</h3>
+                <p class="eq-cargo">Gestión del Aprendizaje</p>
+                <p class="eq-estudios">Estudiante de Educación Primaria (UPCH)</p>
+              </li>
+              <li class="eq-card">
+                <div class="eq-foto"></div>
+                <h3 class="eq-nombre">Mishelle Ponce</h3>
+                <p class="eq-cargo">Gestión del Aprendizaje</p>
+                <p class="eq-estudios">Ingeniera Industrial (ULima)</p>
+                <p class="eq-trabajo">Analista de Créditos en BCP</p>
+              </li>
+            </ul>
+          </div>
         </div>
+        <button type="button" class="eq-mas" hidden>Ver todos</button>
+        <div class="eq-paginador" hidden>
+          <button type="button" class="eq-flecha eq-ant" aria-label="Integrantes anteriores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+          <div class="eq-puntos"></div>
+          <button type="button" class="eq-flecha eq-sig" aria-label="Integrantes siguientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
         </div>
-        <button type="button" class="carousel-btn prev" aria-label="Ver integrantes anteriores" onclick="slideCarousel('team',-1)">‹</button>
-        <button type="button" class="carousel-btn next" aria-label="Ver integrantes siguientes" onclick="slideCarousel('team',1)">›</button>
       </div>
     </div>
   </section>
@@ -1023,7 +1085,7 @@
     </div>
   </div>
 
-  <script src="js/main.js?v=17"></script>
+  <script src="js/main.js?v=18"></script>
 
 </body>
 </html>

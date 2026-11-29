@@ -167,7 +167,7 @@ mobileMenu.querySelectorAll('a').forEach(function (a) {
 })();
 
 /* --- Protección fotos de equipo (clic derecho y arrastre) --- */
-document.querySelectorAll('.team-avatar').forEach(function (el) {
+document.querySelectorAll('.eq-foto').forEach(function (el) {
   el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   el.addEventListener('dragstart',   function (e) { e.preventDefault(); });
 });
@@ -383,8 +383,6 @@ function addSwipe(name) {
 
 initCarousel('activities', 'activities-track', 'act-outer');
 addSwipe('activities');
-initCarousel('team',       'team-track',       'team-outer');
-addSwipe('team');
 
 /* En el celular, la barra del navegador aparece y se esconde al hacer scroll y eso
    dispara 'resize' con solo el alto cambiado. Los carruseles solo dependen del ancho:
@@ -393,7 +391,7 @@ var anchoCarruseles = window.innerWidth;
 window.addEventListener('resize', function () {
   if (window.innerWidth === anchoCarruseles) return;
   anchoCarruseles = window.innerWidth;
-  ['activities', 'team'].forEach(function (name) {
+  ['activities'].forEach(function (name) {
     var c = carousels[name];
     if (!c || c.track.classList.contains('single')) return;
     c.index = 0;
@@ -427,6 +425,260 @@ if ('IntersectionObserver' in window) {
     el.classList.add('visible');
   });
 }
+
+/* --- Equipo: pestañas Líderes / Voluntarios ---
+   Computadora y tablet: tarjetas en filas centradas y todas del mismo alto. En Voluntarios
+   se ven 2 filas y el botón "Ver todos" muestra el resto.
+   Celular (menos de 640 px): páginas de 4 tarjetas (2 × 2) que se pasan deslizando con el
+   dedo, con las flechas o con los puntos.
+   Para agregar o quitar a alguien basta con copiar o borrar un <li class="eq-card"> en
+   index.html (ver guia-contenido.md): contadores, páginas y altura se calculan solos. */
+(function () {
+  var seccion = document.getElementById('equipo');
+  var pestanas = seccion ? [].slice.call(seccion.querySelectorAll('.eq-pestana')) : [];
+  if (!pestanas.length) return;
+  var calma = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var celular = window.matchMedia ? window.matchMedia('(max-width: 639px)') : { matches: false };
+  var barra = seccion.querySelector('.eq-pestanas');
+  var vista = seccion.querySelector('.eq-vista');
+  var botonMas = seccion.querySelector('.eq-mas');
+  var paginador = seccion.querySelector('.eq-paginador');
+  var btnAnt = seccion.querySelector('.eq-ant');
+  var btnSig = seccion.querySelector('.eq-sig');
+  var puntos = seccion.querySelector('.eq-puntos');
+  var paneles = pestanas.map(function (p) { return document.getElementById(p.getAttribute('aria-controls')); });
+  var activa = 0, pagina = 0, verTodos = false, compacto = false;
+  var POR_PAGINA = 4, SUAVE = 'cubic-bezier(.2,.7,.2,1)';
+
+  function tarjetas(i) { return [].slice.call(paneles[i].querySelectorAll('.eq-card')); }
+  function lista(i) { return paneles[i].querySelector('.eq-lista'); }
+  function paginas() { return Math.max(1, Math.ceil(tarjetas(activa).length / POR_PAGINA)); }
+  function columnas() { return parseInt(getComputedStyle(seccion).getPropertyValue('--eq-cols'), 10) || 4; }
+  function hueco() { return parseFloat(getComputedStyle(lista(activa)).columnGap) || 12; }
+
+  /* Anillo dorado alrededor de cada foto (o silueta) */
+  seccion.querySelectorAll('.eq-foto').forEach(function (f) {
+    f.insertAdjacentHTML('beforeend', '<svg class="eq-anillo" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
+      '<circle class="eq-anillo-base" cx="50" cy="50" r="47.5"/><circle class="eq-anillo-trazo" cx="50" cy="50" r="47.5"/></svg>');
+  });
+  seccion.classList.add('eq-js');
+
+  /* El número de cada pestaña sale de las tarjetas que hay */
+  pestanas.forEach(function (p, i) {
+    var n = p.querySelector('.eq-num');
+    if (n) n.textContent = tarjetas(i).length;
+  });
+
+  function dibujarAnillo(trazo, retraso) {
+    if (calma || !trazo || !trazo.animate) return;
+    if (trazo.getAnimations) trazo.getAnimations().forEach(function (a) { a.cancel(); });
+    trazo.animate([
+      { strokeDashoffset: 298.5, opacity: 0 },
+      { strokeDashoffset: 120, opacity: 1, offset: 0.4 },
+      { strokeDashoffset: 0, opacity: 1 }
+    ], { duration: 1400, delay: retraso, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'backwards' });
+  }
+  function enPantalla() {
+    var t = tarjetas(activa);
+    if (compacto) return t.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
+    return t.filter(function (c) { return !c.classList.contains('eq-oculta'); });
+  }
+  function dibujarAnillos(cards, base) {
+    cards.forEach(function (c, i) { dibujarAnillo(c.querySelector('.eq-anillo-trazo'), base + Math.min(i, 12) * 35); });
+  }
+  function entrar(cards) {
+    if (calma) return;
+    cards.forEach(function (c, i) {
+      var r = Math.min(i, 12) * 35;
+      dibujarAnillo(c.querySelector('.eq-anillo-trazo'), 150 + r);
+      if (c.animate) c.animate([{ opacity: 0, transform: 'translateY(14px) scale(.98)' }, { opacity: 1, transform: 'none' }],
+        { duration: 450, delay: r, easing: SUAVE, fill: 'backwards' });
+    });
+  }
+
+  /* Todas las tarjetas (de ambas pestañas) miden lo que mide la más alta */
+  function medirAltos() {
+    seccion.classList.add('eq-midiendo');
+    var max = 0;
+    seccion.querySelectorAll('.eq-card').forEach(function (c) { max = Math.max(max, c.getBoundingClientRect().height); });
+    seccion.classList.remove('eq-midiendo');
+    if (max) seccion.style.setProperty('--eq-alto', Math.ceil(max) + 'px');
+  }
+
+  /* Celular: cada tarjeta va a su lugar en su página (de 4 en 4, por filas) */
+  function ubicar() {
+    paneles.forEach(function (p, i) {
+      tarjetas(i).forEach(function (c, k) {
+        var pos = k % POR_PAGINA, pag = Math.floor(k / POR_PAGINA);
+        c.style.gridRow = compacto ? String(pos < 2 ? 1 : 2) : '';
+        c.style.gridColumn = compacto ? String(pag * 2 + (pos % 2) + 1) : '';
+      });
+      lista(i).style.transition = '';
+      lista(i).style.transform = '';
+    });
+  }
+  function moverPista(desplazo, animar) {
+    if (!compacto) return;
+    var l = lista(activa);
+    l.style.transition = animar && !calma ? 'transform .45s ' + SUAVE : 'none';
+    l.style.transform = 'translateX(' + (-pagina * (vista.clientWidth + hueco()) + desplazo) + 'px)';
+  }
+
+  /* Computadora: si la pestaña tiene data-filas, se ven esas filas y "Ver todos" muestra el resto */
+  function aplicarLimite() {
+    var t = tarjetas(activa), filas = parseInt(paneles[activa].getAttribute('data-filas'), 10);
+    var limite = !compacto && filas ? columnas() * filas : Infinity;
+    paneles.forEach(function (p, i) {
+      tarjetas(i).forEach(function (c, k) { c.classList.toggle('eq-oculta', i === activa && !verTodos && k >= limite); });
+    });
+    var hay = t.length > limite;
+    botonMas.hidden = !hay;
+    if (hay) botonMas.textContent = verTodos ? 'Ver menos' : (paneles[activa].getAttribute('data-ver-todos') || 'Ver todos') + ' (' + t.length + ')';
+  }
+
+  function actualizarPaginador() {
+    var n = paginas();
+    paginador.hidden = !compacto || n < 2;
+    if (paginador.hidden) return;
+    if (puntos.children.length !== n) {
+      puntos.innerHTML = '';
+      for (var i = 0; i < n; i++) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'eq-punto';
+        b.setAttribute('aria-label', 'Página ' + (i + 1) + ' de ' + n);
+        b.innerHTML = '<span></span>';
+        b.addEventListener('click', irA.bind(null, i));
+        puntos.appendChild(b);
+      }
+    }
+    [].forEach.call(puntos.children, function (b, i) {
+      if (i === pagina) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+    btnAnt.disabled = pagina === 0;
+    btnSig.disabled = pagina === n - 1;
+  }
+  function irA(p) {
+    var nueva = Math.max(0, Math.min(paginas() - 1, p));
+    if (nueva === pagina) { moverPista(0, true); return; }
+    pagina = nueva;
+    moverPista(0, true);
+    actualizarPaginador();
+    dibujarAnillos(enPantalla(), 200);
+  }
+
+  function aplicar() {
+    var antes = compacto;
+    compacto = celular.matches;
+    seccion.classList.toggle('eq-compacto', compacto);
+    if (compacto !== antes) ubicar();
+    pagina = Math.min(pagina, paginas() - 1);
+    aplicarLimite();
+    medirAltos();
+    moverPista(0, false);
+    actualizarPaginador();
+  }
+
+  function elegir(i, enfocar) {
+    if (i !== activa) {
+      activa = i; pagina = 0; verTodos = false;
+      pestanas.forEach(function (p, k) {
+        p.setAttribute('aria-selected', k === i ? 'true' : 'false');
+        p.tabIndex = k === i ? 0 : -1;
+        paneles[k].hidden = k !== i;
+      });
+      barra.setAttribute('data-activa', String(i));
+      aplicar();
+      entrar(enPantalla());
+    }
+    if (enfocar) pestanas[i].focus();
+  }
+  pestanas.forEach(function (p, i) {
+    p.addEventListener('click', function () { elegir(i, false); });
+    p.addEventListener('keydown', function (e) {
+      var n = pestanas.length, paso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (paso) { e.preventDefault(); elegir((i + paso + n) % n, true); }
+      else if (e.key === 'Home') { e.preventDefault(); elegir(0, true); }
+      else if (e.key === 'End') { e.preventDefault(); elegir(n - 1, true); }
+    });
+  });
+
+  botonMas.addEventListener('click', function () {
+    var antes = enPantalla().length;
+    verTodos = !verTodos;
+    aplicarLimite();
+    if (verTodos) entrar(enPantalla().slice(antes));
+  });
+  btnAnt.addEventListener('click', function () { irA(pagina - 1); });
+  btnSig.addEventListener('click', function () { irA(pagina + 1); });
+
+  /* Deslizar con el dedo (o arrastrar con el mouse) en celular */
+  var arrastre = null, finArrastre = 0;
+  vista.addEventListener('pointerdown', function (e) {
+    if (!compacto || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    arrastre = { x: e.clientX, y: e.clientY, dx: 0, activo: false };
+  });
+  vista.addEventListener('pointermove', function (e) {
+    var d = arrastre;
+    if (!d) return;
+    var dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.activo) {
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+        d.activo = true;
+        try { vista.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
+      } else if (Math.abs(dy) > 10) { arrastre = null; return; }
+      else return;
+    }
+    d.dx = dx;
+    var ultima = paginas() - 1;
+    moverPista((pagina === 0 && dx > 0) || (pagina === ultima && dx < 0) ? dx * 0.3 : dx, false);
+  });
+  function soltar() {
+    var d = arrastre;
+    arrastre = null;
+    if (!d || !d.activo) return;
+    finArrastre = Date.now();
+    var umbral = Math.min(70, vista.clientWidth * 0.18);
+    if (d.dx < -umbral) irA(pagina + 1);
+    else if (d.dx > umbral) irA(pagina - 1);
+    else moverPista(0, true);
+  }
+  vista.addEventListener('pointerup', soltar);
+  vista.addEventListener('pointercancel', soltar);
+  /* Un arrastre no debe abrir el LinkedIn de la tarjeta donde empezó */
+  vista.addEventListener('click', function (e) {
+    if (Date.now() - finArrastre < 350) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  /* Con el teclado: si el foco cae en una tarjeta de otra página, se pasa a esa página */
+  vista.addEventListener('scroll', function () { if (vista.scrollLeft) vista.scrollLeft = 0; });
+  vista.addEventListener('focusin', function (e) {
+    if (vista.scrollLeft) vista.scrollLeft = 0;
+    var c = compacto && e.target.closest ? e.target.closest('.eq-card') : null;
+    var k = c ? tarjetas(activa).indexOf(c) : -1;
+    if (k >= 0) irA(Math.floor(k / POR_PAGINA));
+  });
+
+  /* Solo se recalcula si cambia el ancho (la barra del navegador del celular cambia el alto) */
+  var anchoVisto = vista.clientWidth;
+  window.addEventListener('resize', function () {
+    if (vista.clientWidth === anchoVisto) return;
+    anchoVisto = vista.clientWidth;
+    aplicar();
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(medirAltos);
+
+  /* Los anillos se dibujan cuando la sección aparece en pantalla */
+  if ('IntersectionObserver' in window && !calma) {
+    var vigia = new IntersectionObserver(function (entradas) {
+      if (!entradas[entradas.length - 1].isIntersecting || document.visibilityState === 'hidden') return;
+      vigia.disconnect();
+      dibujarAnillos(enPantalla(), 150);
+    }, { threshold: 0.25 });
+    vigia.observe(seccion);
+  }
+
+  aplicar();
+})();
 
 /* --- Asesorías: el precio cuenta desde 0 y un brillo suave sigue al mouse ---
    El HTML ya trae el precio real (S/ 20). Cuando la tarjeta aparece, el número sube
