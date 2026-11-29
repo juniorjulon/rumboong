@@ -13,6 +13,7 @@
 4. [link de whatsapp](#4-link-de-whatsapp)
 5. [formulario de contacto](#5-formulario-de-contacto)
 6. [auto-avance de fotos](#6-auto-avance-de-fotos)
+7. [fotos livianas](#7-fotos-livianas)
 
 ---
 
@@ -28,6 +29,8 @@ actividad3-nombre-del-evento-1.jpg
 actividad3-nombre-del-evento-2.jpg
 ```
 reglas: solo minúsculas, guiones en vez de espacios, sin tildes ni ñ.
+
+después de armar el bloque (paso 3), crea las copias livianas: ver [7. fotos livianas](#7-fotos-livianas).
 
 **paso 2 — abre `index.html` y busca** (ctrl + f):
 ```
@@ -85,7 +88,9 @@ la sección tiene dos pestañas: **líderes** y **voluntarios**. cada persona es
 
 ### agregar un miembro
 
-**paso 1: sube la foto** (si la hay) a `assets/team/nombre-apellido.jpg`. debe ser cuadrada (400×400 px o más) y liviana (menos de 200 KB). si no hay foto, la tarjeta muestra una silueta.
+**paso 1: sube la foto** (si la hay) a `assets/team/nombre-apellido.jpg`, tal como te la mandaron (de preferencia cuadrada o vertical, con la cara arriba y al centro). si no hay foto, la tarjeta muestra una silueta.
+
+**después del paso 2**, crea la copia liviana de la foto: ver [7. fotos livianas](#7-fotos-livianas). la web debe usar la copia de `assets/team/web/`, nunca el original pesado.
 
 **paso 2: busca** `id="eqLideres"` (líderes) o `id="eqVoluntarios"` (voluntarios) en `index.html`. copia el bloque de una persona de esa lista y pégalo antes del `</ul>` que la cierra. si la persona tiene linkedin, copia el bloque de alguien que también lo tenga (así se copia el ícono). cada bloque se ve así:
 
@@ -173,11 +178,51 @@ data-autoplay="true" data-autoplay-ms="3000"
 
 ---
 
+## 7. fotos livianas
+
+las fotos de celular pesan de 2 a 10 MB. si la web las carga así, se pone lenta (sobre todo en celular). por eso la web nunca usa la foto original: usa una **copia liviana** guardada en una carpeta `web/`. el original se queda donde lo subiste, sin cambios.
+
+### reglas
+
+| sección | la copia va en | tamaño de la copia | calidad | se usa el original si |
+|---|---|---|---|---|
+| equipo | `assets/team/web/nombre-apellido.jpg` | 330 px por el lado más corto | JPG 85 % | mide 400 px o menos por el lado corto y pesa 60 KB o menos |
+| actividades | `assets/actividades/web/actividad-N-K.jpg` | 1600 px por el lado más largo | JPG 82 % | mide 1600 px o menos por el lado largo y pesa 300 KB o menos |
+
+- la copia se llama como el original, en minúsculas y terminada en `.jpg` (en actividades: `actividad-10-1.jpg` para `Actividad 10/actividad_10_1.png`).
+- sirven fotos JPG, PNG o WEBP. las fotos **HEIC** (iPhone) y **RAW** (CR2, NEF) no se ven en los navegadores: expórtalas antes como JPG.
+- la copia respeta la orientación de la foto del celular (no sale girada).
+- resultado típico: una foto de equipo de 2 MB queda en unos 15 KB y una de actividad, entre 100 y 200 KB.
+
+### cómo hacerlo (automático)
+
+1. sube la foto original a su carpeta (`assets/team/` o `assets/actividades/Actividad N/`).
+2. en `index.html`, pon en el `<img>` la ruta de ese original (por ejemplo `assets/team/ana-perez.jpg`).
+3. abre una terminal en la carpeta del repositorio y escribe:
+   ```
+   node herramientas/optimizar-fotos.mjs
+   ```
+   crea las copias que falten en `web/` y cambia las rutas de `index.html` para que usen las copias. si solo quieres ver lo que haría, agrega `--revisar` al final.
+4. revisa la página y haz el commit con la foto original y su copia de `web/`.
+
+necesita **node** (versión 22 o más nueva) y **google chrome** o **microsoft edge** instalados. también puedes pedirle a la IA: "optimiza las fotos según la sección 7 de guia-contenido.md".
+
+### cómo hacerlo (a mano)
+
+si no puedes usar la terminal, entra a [squoosh.app](https://squoosh.app):
+
+1. abre la foto y, en **resize**, deja el lado indicado en la tabla (equipo: 330 px el lado corto; actividades: 1600 px el lado largo).
+2. elige **MozJPEG** con calidad 85 (equipo) u 82 (actividades).
+3. descárgala con el nombre de la tabla, guárdala en la carpeta `web/` y usa esa ruta en el `<img>`.
+
+---
+
 ## consejos generales
 
 - **guardar y verificar:** ctrl + s en el editor, luego ctrl + shift + r en el navegador
 - **si algo se rompe:** ctrl + z para deshacer
 - **nombres de archivos:** solo minúsculas, guiones, sin espacios ni tildes — `colegio-san-jose-1.jpg` ✔ — `Colegio San José (1).JPG` ✗
 - **fotos de actividades:** proporción 16:9 (landscape)
-- **fotos de equipo:** cuadradas
+- **fotos de equipo:** cuadradas o verticales, con la cara arriba y al centro
+- **peso de las fotos:** la web siempre usa la copia liviana de la carpeta `web/` (ver [7. fotos livianas](#7-fotos-livianas))
 - **cambios que no se ven en producción:** revisa la sección de despliegue en `design-system.md`
