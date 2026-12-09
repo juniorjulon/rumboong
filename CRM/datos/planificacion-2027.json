@@ -127,15 +127,15 @@
     "linea": "Financiamiento"
    },
    {
-    "nombre": "Taller para padres",
-    "linea": "Financiamiento"
-   },
-   {
     "nombre": "Clase de finanzas personales",
     "linea": "Financiamiento"
    },
    {
     "nombre": "Clase de inversiones",
+    "linea": "Financiamiento"
+   },
+   {
+    "nombre": "Taller para padres",
     "linea": "Financiamiento"
    },
    {
@@ -1303,6 +1303,6 @@
    "orden": 0
   }
  ],
- "actualizado": "2026-12-09T16:23:48.110Z",
+ "actualizado": "2026-12-09T16:23:54.724Z",
  "actualizado_por": "juniorjulon"
 }
