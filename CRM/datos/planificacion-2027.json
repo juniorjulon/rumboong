@@ -107,11 +107,11 @@
     "linea": "Financiamiento"
    },
    {
-    "nombre": "Rifa",
+    "nombre": "Rumbo Fest",
     "linea": "Financiamiento"
    },
    {
-    "nombre": "Rumbo Fest",
+    "nombre": "Rifa",
     "linea": "Financiamiento"
    },
    {
@@ -1303,6 +1303,6 @@
    "orden": 0
   }
  ],
- "actualizado": "2026-12-09T16:23:42.606Z",
+ "actualizado": "2026-12-09T16:23:48.110Z",
  "actualizado_por": "juniorjulon"
 }
