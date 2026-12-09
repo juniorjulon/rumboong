@@ -610,7 +610,7 @@
    "area": "",
    "persona": "",
    "notas": "",
-   "orden": 0
+   "orden": 10
   },
   {
    "id": "a021",
@@ -763,7 +763,7 @@
    "area": "",
    "persona": "",
    "notas": "Abiertas todo el año.",
-   "orden": 10
+   "orden": 0
   },
   {
    "id": "a029",
@@ -1303,6 +1303,6 @@
    "orden": 0
   }
  ],
- "actualizado": "2026-12-09T18:23:43.518Z",
+ "actualizado": "2026-12-09T18:23:46.586Z",
  "actualizado_por": "juniorjulon"
 }
