@@ -1,5 +1,5 @@
 {
- "formato": 1,
+ "formato": 2,
  "anio": 2027,
  "listas": {
   "lineas": [
@@ -54,28 +54,98 @@
    }
   ],
   "tipos": [
-   "Rumbo hacia tu futuro",
-   "Evento aliado",
-   "Potencia tu perfil",
-   "Construyendo tu rumbo",
-   "Rumbo hacia tu beca",
-   "Charla para padres",
-   "Preparación",
-   "Voluntariado",
-   "Integración",
-   "Aniversario",
-   "Asesoría 1 a 1",
-   "Rifa",
-   "Venta de stands",
-   "Rumbo Fest",
-   "Workshop Café con Rumbo",
-   "Venta a colegios privados",
-   "Taller en colegio privado",
-   "Taller para padres",
-   "Clase de finanzas personales",
-   "Clase de inversiones",
-   "Venta del programa B2B",
-   "Programa B2B"
+   {
+    "nombre": "Rumbo hacia tu futuro",
+    "linea": "Charlas en colegios"
+   },
+   {
+    "nombre": "Rumbo hacia tu futuro",
+    "linea": "Gran evento"
+   },
+   {
+    "nombre": "Evento aliado",
+    "linea": "Alianzas"
+   },
+   {
+    "nombre": "Potencia tu perfil",
+    "linea": "Educación superior"
+   },
+   {
+    "nombre": "Construyendo tu rumbo",
+    "linea": "Educación superior"
+   },
+   {
+    "nombre": "Rumbo hacia tu beca",
+    "linea": "Gran evento"
+   },
+   {
+    "nombre": "Charla para padres",
+    "linea": "Charlas en colegios"
+   },
+   {
+    "nombre": "Preparación",
+    "linea": "Charlas en colegios"
+   },
+   {
+    "nombre": "Voluntariado",
+    "linea": "Equipo"
+   },
+   {
+    "nombre": "Integración",
+    "linea": "Equipo"
+   },
+   {
+    "nombre": "Aniversario",
+    "linea": "Equipo"
+   },
+   {
+    "nombre": "Asesoría 1 a 1",
+    "linea": "Asesorías"
+   },
+   {
+    "nombre": "Venta de stands",
+    "linea": "Financiamiento"
+   },
+   {
+    "nombre": "Rifa",
+    "linea": "Financiamiento"
+   },
+   {
+    "nombre": "Rumbo Fest",
+    "linea": "Financiamiento"
+   },
+   {
+    "nombre": "Workshop Café con Rumbo",
+    "linea": "Financiamiento"
+   },
+   {
+    "nombre": "Venta a colegios privados",
+    "linea": "Financiamiento"
+   },
+   {
+    "nombre": "Taller en colegio privado",
+    "linea": "Financiamiento"
+   },
+   {
+    "nombre": "Taller para padres",
+    "linea": "Financiamiento"
+   },
+   {
+    "nombre": "Clase de finanzas personales",
+    "linea": "Financiamiento"
+   },
+   {
+    "nombre": "Clase de inversiones",
+    "linea": "Financiamiento"
+   },
+   {
+    "nombre": "Venta del programa B2B",
+    "linea": "Financiamiento"
+   },
+   {
+    "nombre": "Programa B2B",
+    "linea": "Financiamiento"
+   }
   ],
   "estados": [
    {
@@ -1233,6 +1303,6 @@
    "orden": 0
   }
  ],
- "actualizado": "2026-12-09T04:24:50.275Z",
+ "actualizado": "2026-12-09T16:23:42.606Z",
  "actualizado_por": "juniorjulon"
 }
