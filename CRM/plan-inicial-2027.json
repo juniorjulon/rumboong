@@ -1,0 +1,1236 @@
+{
+ "formato": 1,
+ "anio": 2027,
+ "listas": {
+  "lineas": [
+   {
+    "nombre": "Charlas en colegios",
+    "color": "azul",
+    "metas": true
+   },
+   {
+    "nombre": "Educación superior",
+    "color": "verde",
+    "metas": true
+   },
+   {
+    "nombre": "Gran evento",
+    "color": "ambar",
+    "metas": false
+   },
+   {
+    "nombre": "Alianzas",
+    "color": "teal",
+    "metas": true
+   },
+   {
+    "nombre": "Financiamiento",
+    "color": "morado",
+    "metas": false
+   },
+   {
+    "nombre": "Asesorías",
+    "color": "celeste",
+    "metas": false
+   },
+   {
+    "nombre": "Equipo",
+    "color": "gris",
+    "metas": false
+   }
+  ],
+  "modalidades": [
+   {
+    "nombre": "Presencial",
+    "icono": "users"
+   },
+   {
+    "nombre": "Virtual",
+    "icono": "device-laptop"
+   },
+   {
+    "nombre": "No aplica",
+    "icono": "point"
+   }
+  ],
+  "tipos": [
+   "Rumbo hacia tu futuro",
+   "Evento aliado",
+   "Potencia tu perfil",
+   "Construyendo tu rumbo",
+   "Rumbo hacia tu beca",
+   "Charla para padres",
+   "Preparación",
+   "Voluntariado",
+   "Integración",
+   "Aniversario",
+   "Asesoría 1 a 1",
+   "Rifa",
+   "Venta de stands",
+   "Rumbo Fest",
+   "Workshop Café con Rumbo",
+   "Venta a colegios privados",
+   "Taller en colegio privado",
+   "Taller para padres",
+   "Clase de finanzas personales",
+   "Clase de inversiones",
+   "Venta del programa B2B",
+   "Programa B2B"
+  ],
+  "estados": [
+   {
+    "nombre": "Tentativa",
+    "color": "gris"
+   },
+   {
+    "nombre": "Confirmada",
+    "color": "verde"
+   },
+   {
+    "nombre": "Confirmada (fecha por definir)",
+    "color": "teal"
+   },
+   {
+    "nombre": "Realizada",
+    "color": "azul"
+   },
+   {
+    "nombre": "Cancelada",
+    "color": "rojo"
+   }
+  ],
+  "costos": [
+   "Gratis",
+   "Pagada",
+   "No aplica"
+  ],
+  "areas": [
+   "Coordinación General",
+   "Gestión de Aprendizaje",
+   "Operaciones y Proyectos",
+   "Comunicaciones y Marketing",
+   "Finanzas"
+  ]
+ },
+ "metas": {
+  "presenciales": [
+   2,
+   2,
+   2,
+   2
+  ],
+  "virtuales": [
+   2,
+   2,
+   2,
+   2
+  ],
+  "financiamiento": [
+   {
+    "tipo": "Rifa",
+    "meta": 3
+   },
+   {
+    "tipo": "Rumbo Fest",
+    "meta": 1
+   },
+   {
+    "tipo": "Workshop Café con Rumbo",
+    "meta": 6
+   },
+   {
+    "tipo": "Taller en colegio privado",
+    "meta": 4
+   },
+   {
+    "tipo": "Taller para padres",
+    "meta": 3
+   },
+   {
+    "tipo": "Clase de finanzas personales",
+    "meta": 3
+   },
+   {
+    "tipo": "Clase de inversiones",
+    "meta": 2
+   },
+   {
+    "tipo": "Programa B2B",
+    "meta": 1
+   }
+  ]
+ },
+ "actividades": [
+  {
+   "id": "a001",
+   "titulo": "Rumbo hacia tu futuro: charla abierta para escolares",
+   "linea": "Charlas en colegios",
+   "tipo": "Rumbo hacia tu futuro",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-01-30"
+   },
+   "publico": "Escolares (4.° y 5.° de secundaria)",
+   "lugar": "",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "Q1 es de preparación; charla virtual de verano mientras los colegios están de vacaciones.",
+   "orden": 0
+  },
+  {
+   "id": "a002",
+   "titulo": "Hatun Juventud",
+   "linea": "Alianzas",
+   "tipo": "Evento aliado",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-02-06"
+   },
+   "publico": "Jóvenes de Jauja",
+   "lugar": "Jauja",
+   "costo": "Gratis",
+   "estado": "Confirmada (fecha por definir)",
+   "area": "",
+   "persona": "",
+   "notas": "Primera semana de febrero. La organización financia el pasaje de 2 personas de Rumbo; Rumbo aporta difusión, dinámicas y stand.",
+   "orden": 0
+  },
+  {
+   "id": "a003",
+   "titulo": "Potencia tu perfil",
+   "linea": "Educación superior",
+   "tipo": "Potencia tu perfil",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-02-20"
+   },
+   "publico": "Universitarios",
+   "lugar": "Zoom",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "",
+   "orden": 0
+  },
+  {
+   "id": "a004",
+   "titulo": "Construyendo tu rumbo",
+   "linea": "Educación superior",
+   "tipo": "Construyendo tu rumbo",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-03-20"
+   },
+   "publico": "Universitarios",
+   "lugar": "Universidad por definir",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "Antes de Semana Santa (25 y 26 de marzo).",
+   "orden": 0
+  },
+  {
+   "id": "a005",
+   "titulo": "Potencia tu perfil",
+   "linea": "Educación superior",
+   "tipo": "Potencia tu perfil",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-04-17"
+   },
+   "publico": "Universitarios",
+   "lugar": "Zoom",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "",
+   "orden": 0
+  },
+  {
+   "id": "a006",
+   "titulo": "Rumbo hacia tu futuro",
+   "linea": "Charlas en colegios",
+   "tipo": "Rumbo hacia tu futuro",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-04-23"
+   },
+   "publico": "Escolares (4.° y 5.° de secundaria)",
+   "lugar": "Colegio por definir",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "1.ª charla presencial en colegio del año.",
+   "orden": 0
+  },
+  {
+   "id": "a007",
+   "titulo": "Rumbo hacia tu beca",
+   "linea": "Gran evento",
+   "tipo": "Rumbo hacia tu beca",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-05-22"
+   },
+   "publico": "Escolares y familias",
+   "lugar": "Universidad del Pacífico",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "Gran evento del Q2 (mes intermedio).",
+   "orden": 0
+  },
+  {
+   "id": "a008",
+   "titulo": "Charla para padres",
+   "linea": "Charlas en colegios",
+   "tipo": "Charla para padres",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-06-12"
+   },
+   "publico": "Padres de familia",
+   "lugar": "Zoom",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "Se evita el fin de semana largo del 7 de junio.",
+   "orden": 0
+  },
+  {
+   "id": "a009",
+   "titulo": "Construyendo tu rumbo",
+   "linea": "Educación superior",
+   "tipo": "Construyendo tu rumbo",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-06-19"
+   },
+   "publico": "Universitarios",
+   "lugar": "Universidad por definir",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "",
+   "orden": 0
+  },
+  {
+   "id": "a010",
+   "titulo": "Potencia tu perfil",
+   "linea": "Educación superior",
+   "tipo": "Potencia tu perfil",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-07-10"
+   },
+   "publico": "Universitarios",
+   "lugar": "Zoom",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "",
+   "orden": 0
+  },
+  {
+   "id": "a011",
+   "titulo": "Rumbo hacia tu futuro",
+   "linea": "Gran evento",
+   "tipo": "Rumbo hacia tu futuro",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-08-21"
+   },
+   "publico": "Escolares y familias",
+   "lugar": "Sede por definir",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "Gran evento del Q3 (mes intermedio).",
+   "orden": 0
+  },
+  {
+   "id": "a012",
+   "titulo": "Rumbo hacia tu futuro: charla para regiones",
+   "linea": "Charlas en colegios",
+   "tipo": "Rumbo hacia tu futuro",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-09-11"
+   },
+   "publico": "Escolares (4.° y 5.° de secundaria)",
+   "lugar": "",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "",
+   "orden": 0
+  },
+  {
+   "id": "a013",
+   "titulo": "Rumbo hacia tu futuro",
+   "linea": "Charlas en colegios",
+   "tipo": "Rumbo hacia tu futuro",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-09-17"
+   },
+   "publico": "Escolares (4.° y 5.° de secundaria)",
+   "lugar": "Colegio por definir",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "2.ª charla presencial en colegio del año.",
+   "orden": 0
+  },
+  {
+   "id": "a014",
+   "titulo": "Construyendo tu rumbo",
+   "linea": "Educación superior",
+   "tipo": "Construyendo tu rumbo",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-09-25"
+   },
+   "publico": "Universitarios",
+   "lugar": "Universidad por definir",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "",
+   "orden": 0
+  },
+  {
+   "id": "a015",
+   "titulo": "Rumbo hacia tu futuro",
+   "linea": "Charlas en colegios",
+   "tipo": "Rumbo hacia tu futuro",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-10-15"
+   },
+   "publico": "Escolares (4.° y 5.° de secundaria)",
+   "lugar": "Colegio por definir",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "3.ª charla presencial en colegio. Víspera del aniversario de Rumbo (16 de octubre).",
+   "orden": 0
+  },
+  {
+   "id": "a016",
+   "titulo": "Potencia tu perfil",
+   "linea": "Educación superior",
+   "tipo": "Potencia tu perfil",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-10-23"
+   },
+   "publico": "Universitarios",
+   "lugar": "Zoom",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "Se evita el fin de semana largo del 8 de octubre.",
+   "orden": 0
+  },
+  {
+   "id": "a017",
+   "titulo": "Charla para padres",
+   "linea": "Charlas en colegios",
+   "tipo": "Charla para padres",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-11-06"
+   },
+   "publico": "Padres de familia",
+   "lugar": "Zoom",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "",
+   "orden": 0
+  },
+  {
+   "id": "a018",
+   "titulo": "Rumbo hacia tu beca",
+   "linea": "Gran evento",
+   "tipo": "Rumbo hacia tu beca",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-11-20"
+   },
+   "publico": "Escolares y familias",
+   "lugar": "Universidad del Pacífico",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "Gran evento del Q4 (mes intermedio).",
+   "orden": 0
+  },
+  {
+   "id": "a019",
+   "titulo": "Construyendo tu rumbo",
+   "linea": "Educación superior",
+   "tipo": "Construyendo tu rumbo",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-12-04"
+   },
+   "publico": "Universitarios",
+   "lugar": "Universidad por definir",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "",
+   "orden": 0
+  },
+  {
+   "id": "a020",
+   "titulo": "Preparación de las charlas del año y acercamiento a organizaciones",
+   "linea": "Charlas en colegios",
+   "tipo": "Preparación",
+   "modalidad": "No aplica",
+   "cuando": {
+    "tipo": "rango",
+    "desde": 1,
+    "hasta": 3
+   },
+   "publico": "",
+   "lugar": "",
+   "costo": "No aplica",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "",
+   "orden": 0
+  },
+  {
+   "id": "a021",
+   "titulo": "Ingreso de voluntarios de Comunicación y Marketing",
+   "linea": "Equipo",
+   "tipo": "Voluntariado",
+   "modalidad": "No aplica",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-01-10"
+   },
+   "publico": "Equipo RUMBO",
+   "lugar": "",
+   "costo": "No aplica",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "Convocatoria abierta hasta el 31/12/2026.",
+   "orden": 0
+  },
+  {
+   "id": "a022",
+   "titulo": "Integración del equipo",
+   "linea": "Equipo",
+   "tipo": "Integración",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 1
+   },
+   "publico": "Equipo RUMBO",
+   "lugar": "",
+   "costo": "No aplica",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "",
+   "orden": 0
+  },
+  {
+   "id": "a023",
+   "titulo": "Integración del equipo",
+   "linea": "Equipo",
+   "tipo": "Integración",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "q",
+    "q": 2
+   },
+   "publico": "Equipo RUMBO",
+   "lugar": "",
+   "costo": "No aplica",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "",
+   "orden": 0
+  },
+  {
+   "id": "a024",
+   "titulo": "Convocatoria de voluntarios",
+   "linea": "Equipo",
+   "tipo": "Voluntariado",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 7
+   },
+   "publico": "Equipo RUMBO",
+   "lugar": "",
+   "costo": "No aplica",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "Probable.",
+   "orden": 0
+  },
+  {
+   "id": "a025",
+   "titulo": "Integración del equipo",
+   "linea": "Equipo",
+   "tipo": "Integración",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "q",
+    "q": 3
+   },
+   "publico": "Equipo RUMBO",
+   "lugar": "",
+   "costo": "No aplica",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "",
+   "orden": 0
+  },
+  {
+   "id": "a026",
+   "titulo": "Aniversario de Rumbo",
+   "linea": "Equipo",
+   "tipo": "Aniversario",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "dia",
+    "fecha": "2027-10-16"
+   },
+   "publico": "Equipo RUMBO",
+   "lugar": "",
+   "costo": "No aplica",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "",
+   "orden": 0
+  },
+  {
+   "id": "a027",
+   "titulo": "Integración del equipo",
+   "linea": "Equipo",
+   "tipo": "Integración",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "q",
+    "q": 4
+   },
+   "publico": "Equipo RUMBO",
+   "lugar": "",
+   "costo": "No aplica",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "Puede coincidir con el aniversario.",
+   "orden": 0
+  },
+  {
+   "id": "a028",
+   "titulo": "Asesorías personalizadas 1 a 1",
+   "linea": "Asesorías",
+   "tipo": "Asesoría 1 a 1",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "rango",
+    "desde": 1,
+    "hasta": 12
+   },
+   "publico": "Escolares y universitarios",
+   "lugar": "",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "",
+   "persona": "",
+   "notas": "Abiertas todo el año.",
+   "orden": 0
+  },
+  {
+   "id": "a029",
+   "titulo": "Rifa 1",
+   "linea": "Financiamiento",
+   "tipo": "Rifa",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 3
+   },
+   "publico": "Comunidad RUMBO, familias y amigos",
+   "lugar": "Instagram o TikTok (sorteo en vivo)",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Operaciones y Proyectos",
+   "persona": "",
+   "notas": "Venta por formulario y pago por Yape. Premios donados por aliados. Tramitar antes la autorización del Ministerio del Interior.",
+   "orden": 0
+  },
+  {
+   "id": "a030",
+   "titulo": "Rifa 2",
+   "linea": "Financiamiento",
+   "tipo": "Rifa",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 7
+   },
+   "publico": "Comunidad RUMBO, familias y amigos",
+   "lugar": "Instagram o TikTok (sorteo en vivo)",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Operaciones y Proyectos",
+   "persona": "",
+   "notas": "Venta por formulario y pago por Yape. Premios donados por aliados. Tramitar antes la autorización del Ministerio del Interior.",
+   "orden": 0
+  },
+  {
+   "id": "a031",
+   "titulo": "Rifa 3",
+   "linea": "Financiamiento",
+   "tipo": "Rifa",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 11
+   },
+   "publico": "Comunidad RUMBO, familias y amigos",
+   "lugar": "Instagram o TikTok (sorteo en vivo)",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Operaciones y Proyectos",
+   "persona": "",
+   "notas": "Venta por formulario y pago por Yape. Premios donados por aliados. Tramitar antes la autorización del Ministerio del Interior.",
+   "orden": 0
+  },
+  {
+   "id": "a032",
+   "titulo": "Venta de stands del Rumbo Fest",
+   "linea": "Financiamiento",
+   "tipo": "Venta de stands",
+   "modalidad": "No aplica",
+   "cuando": {
+    "tipo": "rango",
+    "desde": 6,
+    "hasta": 7
+   },
+   "publico": "Universidades, institutos, academias y programas de becas",
+   "lugar": "",
+   "costo": "No aplica",
+   "estado": "Tentativa",
+   "area": "Operaciones y Proyectos",
+   "persona": "",
+   "notas": "Planificación desde abril y local confirmado en junio. Los programas públicos de becas tienen stand gratuito.",
+   "orden": 0
+  },
+  {
+   "id": "a033",
+   "titulo": "Rumbo Fest: feria de becas y oportunidades",
+   "linea": "Financiamiento",
+   "tipo": "Rumbo Fest",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 9
+   },
+   "publico": "Jóvenes y familias",
+   "lugar": "Universidad aliada por definir",
+   "costo": "Gratis",
+   "estado": "Tentativa",
+   "area": "Operaciones y Proyectos",
+   "persona": "",
+   "notas": "Entrada libre. Stands de universidades, institutos, academias y becas, charlas cortas, asesorías express y revisión de CV. Se financia con stands y patrocinio.",
+   "orden": 0
+  },
+  {
+   "id": "a034",
+   "titulo": "Café con Rumbo 1",
+   "linea": "Financiamiento",
+   "tipo": "Workshop Café con Rumbo",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 4
+   },
+   "publico": "Jóvenes de 16 a 24 años",
+   "lugar": "Cafetería aliada por definir",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Workshop de 90 a 120 minutos en horario valle (sábado en la mañana o martes en la noche). Aforo de 12 a 20 personas. Tema por definir: becas, CV con IA, finanzas, elegir carrera o entrevistas.",
+   "orden": 0
+  },
+  {
+   "id": "a035",
+   "titulo": "Café con Rumbo 2",
+   "linea": "Financiamiento",
+   "tipo": "Workshop Café con Rumbo",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 5
+   },
+   "publico": "Jóvenes de 16 a 24 años",
+   "lugar": "Cafetería aliada por definir",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Workshop de 90 a 120 minutos en horario valle (sábado en la mañana o martes en la noche). Aforo de 12 a 20 personas. Tema por definir: becas, CV con IA, finanzas, elegir carrera o entrevistas.",
+   "orden": 0
+  },
+  {
+   "id": "a036",
+   "titulo": "Café con Rumbo 3",
+   "linea": "Financiamiento",
+   "tipo": "Workshop Café con Rumbo",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 6
+   },
+   "publico": "Jóvenes de 16 a 24 años",
+   "lugar": "Cafetería aliada por definir",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Workshop de 90 a 120 minutos en horario valle (sábado en la mañana o martes en la noche). Aforo de 12 a 20 personas. Tema por definir: becas, CV con IA, finanzas, elegir carrera o entrevistas.",
+   "orden": 0
+  },
+  {
+   "id": "a037",
+   "titulo": "Café con Rumbo 4",
+   "linea": "Financiamiento",
+   "tipo": "Workshop Café con Rumbo",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 8
+   },
+   "publico": "Jóvenes de 16 a 24 años",
+   "lugar": "Cafetería aliada por definir",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Workshop de 90 a 120 minutos en horario valle (sábado en la mañana o martes en la noche). Aforo de 12 a 20 personas. Tema por definir: becas, CV con IA, finanzas, elegir carrera o entrevistas.",
+   "orden": 0
+  },
+  {
+   "id": "a038",
+   "titulo": "Café con Rumbo 5",
+   "linea": "Financiamiento",
+   "tipo": "Workshop Café con Rumbo",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 10
+   },
+   "publico": "Jóvenes de 16 a 24 años",
+   "lugar": "Cafetería aliada por definir",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Workshop de 90 a 120 minutos en horario valle (sábado en la mañana o martes en la noche). Aforo de 12 a 20 personas. Tema por definir: becas, CV con IA, finanzas, elegir carrera o entrevistas.",
+   "orden": 0
+  },
+  {
+   "id": "a039",
+   "titulo": "Café con Rumbo 6",
+   "linea": "Financiamiento",
+   "tipo": "Workshop Café con Rumbo",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 11
+   },
+   "publico": "Jóvenes de 16 a 24 años",
+   "lugar": "Cafetería aliada por definir",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Workshop de 90 a 120 minutos en horario valle (sábado en la mañana o martes en la noche). Aforo de 12 a 20 personas. Tema por definir: becas, CV con IA, finanzas, elegir carrera o entrevistas.",
+   "orden": 0
+  },
+  {
+   "id": "a040",
+   "titulo": "Venta de talleres a colegios privados",
+   "linea": "Financiamiento",
+   "tipo": "Venta a colegios privados",
+   "modalidad": "No aplica",
+   "cuando": {
+    "tipo": "rango",
+    "desde": 3,
+    "hasta": 5
+   },
+   "publico": "Directores, psicólogos y tutores de colegios privados",
+   "lugar": "",
+   "costo": "No aplica",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Temporada en que los colegios planifican el año.",
+   "orden": 0
+  },
+  {
+   "id": "a041",
+   "titulo": "Venta de talleres a colegios privados",
+   "linea": "Financiamiento",
+   "tipo": "Venta a colegios privados",
+   "modalidad": "No aplica",
+   "cuando": {
+    "tipo": "rango",
+    "desde": 8,
+    "hasta": 10
+   },
+   "publico": "Directores, psicólogos y tutores de colegios privados",
+   "lugar": "",
+   "costo": "No aplica",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Temporada para 5.° de secundaria.",
+   "orden": 0
+  },
+  {
+   "id": "a042",
+   "titulo": "Taller de orientación vocacional y becas",
+   "linea": "Financiamiento",
+   "tipo": "Taller en colegio privado",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 4
+   },
+   "publico": "Escolares de 4.° y 5.° de secundaria (colegio privado)",
+   "lugar": "Colegio privado por definir",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Por cada taller pagado, RUMBO lleva talleres gratuitos a colegios públicos.",
+   "orden": 0
+  },
+  {
+   "id": "a043",
+   "titulo": "Taller de orientación vocacional y becas",
+   "linea": "Financiamiento",
+   "tipo": "Taller en colegio privado",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 5
+   },
+   "publico": "Escolares de 4.° y 5.° de secundaria (colegio privado)",
+   "lugar": "Colegio privado por definir",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Por cada taller pagado, RUMBO lleva talleres gratuitos a colegios públicos.",
+   "orden": 0
+  },
+  {
+   "id": "a044",
+   "titulo": "Taller de orientación vocacional y becas",
+   "linea": "Financiamiento",
+   "tipo": "Taller en colegio privado",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 9
+   },
+   "publico": "Escolares de 4.° y 5.° de secundaria (colegio privado)",
+   "lugar": "Colegio privado por definir",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Por cada taller pagado, RUMBO lleva talleres gratuitos a colegios públicos.",
+   "orden": 0
+  },
+  {
+   "id": "a045",
+   "titulo": "Taller de orientación vocacional y becas",
+   "linea": "Financiamiento",
+   "tipo": "Taller en colegio privado",
+   "modalidad": "Presencial",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 10
+   },
+   "publico": "Escolares de 4.° y 5.° de secundaria (colegio privado)",
+   "lugar": "Colegio privado por definir",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Por cada taller pagado, RUMBO lleva talleres gratuitos a colegios públicos.",
+   "orden": 0
+  },
+  {
+   "id": "a046",
+   "titulo": "Acompañar sin decidir por ellos",
+   "linea": "Financiamiento",
+   "tipo": "Taller para padres",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 5
+   },
+   "publico": "Padres de familia",
+   "lugar": "Zoom",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Sesión de 90 minutos: elección de carrera, becas y créditos educativos, y bienestar emocional. Gratis para padres de colegios públicos aliados.",
+   "orden": 0
+  },
+  {
+   "id": "a047",
+   "titulo": "Acompañar sin decidir por ellos",
+   "linea": "Financiamiento",
+   "tipo": "Taller para padres",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 8
+   },
+   "publico": "Padres de familia",
+   "lugar": "Zoom",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Sesión de 90 minutos: elección de carrera, becas y créditos educativos, y bienestar emocional. Gratis para padres de colegios públicos aliados.",
+   "orden": 0
+  },
+  {
+   "id": "a048",
+   "titulo": "Acompañar sin decidir por ellos",
+   "linea": "Financiamiento",
+   "tipo": "Taller para padres",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 10
+   },
+   "publico": "Padres de familia",
+   "lugar": "Zoom",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Sesión de 90 minutos: elección de carrera, becas y créditos educativos, y bienestar emocional. Gratis para padres de colegios públicos aliados.",
+   "orden": 0
+  },
+  {
+   "id": "a049",
+   "titulo": "Clase de finanzas personales",
+   "linea": "Financiamiento",
+   "tipo": "Clase de finanzas personales",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 7
+   },
+   "publico": "Universitarios",
+   "lugar": "Zoom",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "90 minutos: presupuesto, ahorro, deudas y crédito educativo.",
+   "orden": 0
+  },
+  {
+   "id": "a050",
+   "titulo": "Clase de finanzas personales",
+   "linea": "Financiamiento",
+   "tipo": "Clase de finanzas personales",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 8
+   },
+   "publico": "Universitarios",
+   "lugar": "Zoom",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "90 minutos: presupuesto, ahorro, deudas y crédito educativo.",
+   "orden": 0
+  },
+  {
+   "id": "a051",
+   "titulo": "Clase de finanzas personales",
+   "linea": "Financiamiento",
+   "tipo": "Clase de finanzas personales",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 9
+   },
+   "publico": "Universitarios",
+   "lugar": "Zoom",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "90 minutos: presupuesto, ahorro, deudas y crédito educativo.",
+   "orden": 0
+  },
+  {
+   "id": "a052",
+   "titulo": "Clase de inversiones",
+   "linea": "Financiamiento",
+   "tipo": "Clase de inversiones",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 8
+   },
+   "publico": "Universitarios",
+   "lugar": "Zoom",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Introductoria y educativa: riesgo, depósitos y fondos mutuos. Sin recomendaciones personalizadas.",
+   "orden": 0
+  },
+  {
+   "id": "a053",
+   "titulo": "Clase de inversiones",
+   "linea": "Financiamiento",
+   "tipo": "Clase de inversiones",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 9
+   },
+   "publico": "Universitarios",
+   "lugar": "Zoom",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Gestión de Aprendizaje",
+   "persona": "",
+   "notas": "Introductoria y educativa: riesgo, depósitos y fondos mutuos. Sin recomendaciones personalizadas.",
+   "orden": 0
+  },
+  {
+   "id": "a054",
+   "titulo": "Venta del programa Rumbo para tu familia",
+   "linea": "Financiamiento",
+   "tipo": "Venta del programa B2B",
+   "modalidad": "No aplica",
+   "cuando": {
+    "tipo": "rango",
+    "desde": 4,
+    "hasta": 6
+   },
+   "publico": "Áreas de bienestar y recursos humanos de empresas",
+   "lugar": "",
+   "costo": "No aplica",
+   "estado": "Tentativa",
+   "area": "Coordinación General",
+   "persona": "",
+   "notas": "Empezar por las empresas donde trabaja el equipo. Requiere RUC para emitir factura.",
+   "orden": 0
+  },
+  {
+   "id": "a055",
+   "titulo": "Rumbo para tu familia",
+   "linea": "Financiamiento",
+   "tipo": "Programa B2B",
+   "modalidad": "Virtual",
+   "cuando": {
+    "tipo": "mes",
+    "mes": 7
+   },
+   "publico": "Hijos de colaboradores (14 a 18 años) y sus familias",
+   "lugar": "Zoom",
+   "costo": "Pagada",
+   "estado": "Tentativa",
+   "area": "Coordinación General",
+   "persona": "",
+   "notas": "Vacaciones de medio año. Taller grupal, charla para padres y asesorías individuales con descuento.",
+   "orden": 0
+  },
+  {
+   "id": "a056",
+   "titulo": "Venta del programa Rumbo para tu familia 2028",
+   "linea": "Financiamiento",
+   "tipo": "Venta del programa B2B",
+   "modalidad": "No aplica",
+   "cuando": {
+    "tipo": "rango",
+    "desde": 10,
+    "hasta": 12
+   },
+   "publico": "Áreas de bienestar y recursos humanos de empresas",
+   "lugar": "",
+   "costo": "No aplica",
+   "estado": "Tentativa",
+   "area": "Coordinación General",
+   "persona": "",
+   "notas": "Las empresas definen su presupuesto de bienestar del año siguiente en este trimestre.",
+   "orden": 0
+  }
+ ]
+}

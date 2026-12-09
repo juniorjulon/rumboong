@@ -1,2 +1,13 @@
 # Archivos
 Información para página web.docx
+
+# CRM: documentos internos de trabajo (plan de financiamiento y Excel original). No se publican.
+CRM/*.docx
+CRM/*.xlsx
+CRM/~$*
+
+# Permisos locales de Claude Code (son de cada computadora, no del proyecto)
+.claude/settings.local.json
+
+# Mapa del código generado por graphify (se regenera cuando se necesite)
+graphify-out/

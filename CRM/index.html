@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<!-- Solo se ejecutan los archivos de esta web y la herramienta de Excel; solo se conecta con GitHub -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Planificación Rumbo 2027 | CRM de RUMBO</title>
+<link rel="icon" href="../assets/logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Open+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.24.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="../css/asesorias.css?v=5">
+<link rel="stylesheet" href="../css/panel.css?v=5">
+<link rel="stylesheet" href="css/planificacion.css?v=1">
+</head>
+<body class="panel crm">
+
+<!-- ══════════ CARGANDO ══════════ -->
+<div id="vCargando" class="login-wrap">
+  <div class="login-card crm-cargando">
+    <div class="logo-txt">RUMBO</div>
+    <div class="sub">CRM del equipo</div>
+    <p class="p-sub"><span class="spin" aria-hidden="true"></span> Cargando la planificación…</p>
+  </div>
+</div>
+
+<!-- ══════════ ENTRADA CON CLAVE DE GITHUB ══════════ -->
+<div id="vEntrada" class="login-wrap" hidden>
+  <form class="login-card crm-entrada" id="formEntrada" novalidate>
+    <div class="logo-txt">RUMBO</div>
+    <div class="sub">CRM del equipo</div>
+    <h1 class="entrada-t">Planificación Rumbo 2027</h1>
+    <p class="p-sub">Para entrar, pega tu clave de GitHub. Se guarda solo en este navegador.</p>
+    <div id="entradaAviso" class="alert mb" hidden></div>
+    <div class="campo">
+      <label class="form-label" for="en-clave">Clave de GitHub</label>
+      <input class="form-input" id="en-clave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+    </div>
+    <label class="check mb"><input type="checkbox" id="en-recordar" checked> Recordarme en este navegador</label>
+    <button class="btn btn-primary btn-lg btn-block" type="submit" id="btnEntrar">Entrar</button>
+    <details class="entrada-ayuda">
+      <summary>¿Cómo creo mi clave?</summary>
+      <ol>
+        <li>Entra a GitHub con tu cuenta y abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">esta página para crear una clave</a>.</li>
+        <li>En <strong>Token name</strong> escribe "CRM RUMBO". En <strong>Expiration</strong> elige 90 días.</li>
+        <li>En <strong>Repository access</strong> elige <strong>Only select repositories</strong> y marca <strong>rumboong</strong>.</li>
+        <li>En <strong>Permissions</strong>, busca <strong>Contents</strong> y elige <strong>Read and write</strong>.</li>
+        <li>Toca <strong>Generate token</strong>, copia la clave (empieza con <code>github_pat_</code>) y pégala aquí.</li>
+      </ol>
+      <p>Si GitHub no te deja elegir <strong>rumboong</strong> (pasa cuando eres colaborador y no dueño), crea una clave clásica en <a href="https://github.com/settings/tokens/new" target="_blank" rel="noopener noreferrer">esta otra página</a> y marca solo <strong>public_repo</strong>.</p>
+      <p>Tu clave es como una contraseña: no la compartas con nadie, ni por WhatsApp.</p>
+    </details>
+  </form>
+</div>
+
+<!-- ══════════ APLICACIÓN ══════════ -->
+<div id="vApp" hidden>
+  <header class="p-top crm-top">
+    <span class="marca">RUMBO<span>CRM</span></span>
+    <button type="button" class="crm-est ok" id="estGuardado" disabled aria-live="polite"></button>
+    <div class="p-user"><span class="nom" id="uNombre"></span><button type="button" id="btnSalir">Salir</button></div>
+  </header>
+  <div id="bannerPrueba" class="banner-demo" hidden>Modo de prueba: los cambios se guardan solo en este navegador, no en GitHub.</div>
+
+  <main class="crm-main" id="contenido">
+    <div class="crm-cab">
+      <h1 class="p-h1">Planificación Rumbo <span id="tAnio">2027</span></h1>
+      <p class="p-sub">Mueve las actividades entre meses y trimestres. El tablero y la tabla muestran lo mismo y se actualizan juntos.</p>
+    </div>
+    <div id="avisoLectura" class="alert alert-b mb" hidden><i class="ti ti-eye" aria-hidden="true"></i><div>Solo puedes ver. Tu clave no permite guardar cambios.</div></div>
+
+    <div id="vacio" hidden></div>
+
+    <div id="zonaPlan" hidden>
+      <div class="crm-tabs" role="tablist" aria-label="Formas de ver la planificación">
+        <button type="button" role="tab" class="tab-btn on" id="tabVisual" aria-controls="panelVisual" aria-selected="true"><i class="ti ti-layout-kanban" aria-hidden="true"></i> Vista visual</button>
+        <button type="button" role="tab" class="tab-btn" id="tabTabla" aria-controls="panelTabla" aria-selected="false" tabindex="-1"><i class="ti ti-table" aria-hidden="true"></i> Tabla</button>
+      </div>
+
+      <div class="crm-barra">
+        <div class="crm-barra-acc">
+          <button class="btn btn-primary btn-sm" type="button" id="btnNueva"><i class="ti ti-plus" aria-hidden="true"></i> Nueva actividad</button>
+          <button class="btn btn-line btn-sm btn-cuad" type="button" id="btnDeshacer" aria-label="Deshacer"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
+          <button class="btn btn-line btn-sm btn-cuad" type="button" id="btnRehacer" aria-label="Rehacer"><i class="ti ti-arrow-forward-up" aria-hidden="true"></i></button>
+        </div>
+        <div class="crm-barra-fil">
+          <label class="sr" for="fBuscar">Buscar actividades</label>
+          <input class="form-input" type="search" id="fBuscar" placeholder="Buscar actividad, lugar o persona" autocomplete="off">
+          <label class="sr" for="fEstado">Filtrar por estado</label>
+          <select class="form-select" id="fEstado"></select>
+          <div class="menu-wrap">
+            <button class="btn btn-line btn-sm" type="button" id="btnMas" aria-haspopup="true" aria-expanded="false" aria-controls="menuMas"><i class="ti ti-dots" aria-hidden="true"></i> Más</button>
+            <div class="menu" id="menuMas" role="menu" hidden>
+              <button type="button" role="menuitem" data-accion="historial"><i class="ti ti-history" aria-hidden="true"></i> Historial de versiones</button>
+              <button type="button" role="menuitem" data-accion="metas" data-editor><i class="ti ti-target" aria-hidden="true"></i> Metas</button>
+              <button type="button" role="menuitem" data-accion="listas" data-editor><i class="ti ti-list-details" aria-hidden="true"></i> Listas</button>
+              <button type="button" role="menuitem" data-accion="exportar"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Exportar a Excel</button>
+              <button type="button" role="menuitem" data-accion="importar" data-editor><i class="ti ti-file-upload" aria-hidden="true"></i> Importar desde Excel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="crm-filtro-info" id="filtroInfo" hidden>
+        <span id="contador"></span>
+        <button class="link-btn en-linea" type="button" id="btnLimpiar">Quitar filtros</button>
+      </div>
+      <div class="crm-leyenda" id="leyenda"></div>
+
+      <section id="panelVisual" role="tabpanel" aria-labelledby="tabVisual">
+        <div id="resumen"></div>
+        <div class="crm-vista-cab">
+          <div class="seg" id="segVista" role="group" aria-label="Tipo de vista">
+            <button type="button" data-v="tablero" class="on">Tablero por Q</button>
+            <button type="button" data-v="linea">Línea de tiempo</button>
+          </div>
+          <div class="seg" id="segQ" role="group"></div>
+        </div>
+        <div id="vistaCont"></div>
+      </section>
+
+      <section id="panelTabla" role="tabpanel" aria-labelledby="tabTabla" hidden>
+        <p class="ayuda-tabla" id="ayudaTabla"></p>
+        <div id="tablaCont"></div>
+      </section>
+    </div>
+
+    <input type="file" id="inputExcel" accept=".xlsx,.xls" hidden>
+  </main>
+</div>
+
+<script src="js/plan-base.js?v=1"></script>
+<script src="js/plan-guardado.js?v=1"></script>
+<script src="js/plan-vistas.js?v=1"></script>
+<script src="js/plan-app.js?v=1"></script>
+</body>
+</html>
