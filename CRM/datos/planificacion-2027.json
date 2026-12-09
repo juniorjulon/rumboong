@@ -226,7 +226,7 @@
    "modalidad": "Presencial",
    "cuando": {
     "tipo": "dia",
-    "fecha": "2027-03-20"
+    "fecha": "2027-05-20"
    },
    "publico": "Universitarios",
    "lugar": "Universidad por definir",
@@ -1233,6 +1233,6 @@
    "orden": 0
   }
  ],
- "actualizado": "2026-12-09T04:04:03.840Z",
+ "actualizado": "2026-12-09T04:11:49.640Z",
  "actualizado_por": "juniorjulon"
 }
