@@ -952,8 +952,8 @@
    "tipo": "Taller en colegio privado",
    "modalidad": "Presencial",
    "cuando": {
-    "tipo": "mes",
-    "mes": 4
+    "tipo": "dia",
+    "fecha": "2027-04-01"
    },
    "publico": "Escolares de 4.° y 5.° de secundaria (colegio privado)",
    "lugar": "Colegio privado por definir",
@@ -1233,6 +1233,6 @@
    "orden": 0
   }
  ],
- "actualizado": "2026-12-09T04:13:35.679Z",
+ "actualizado": "2026-12-09T04:15:01.034Z",
  "actualizado_por": "juniorjulon"
 }
