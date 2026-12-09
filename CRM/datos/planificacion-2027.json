@@ -231,6 +231,10 @@
    {
     "tipo": "Programa B2B",
     "meta": 1
+   },
+   {
+    "tipo": "Asesoría 1 a 1",
+    "meta": 1
    }
   ]
  },
@@ -1307,6 +1311,6 @@
    "orden": 0
   }
  ],
- "actualizado": "2026-12-09T19:31:56.435Z",
+ "actualizado": "2026-12-09T19:32:27.319Z",
  "actualizado_por": "juniorjulon"
 }
