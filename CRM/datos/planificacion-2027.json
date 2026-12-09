@@ -248,7 +248,7 @@
    "area": "",
    "persona": "",
    "notas": "Q1 es de preparación; charla virtual de verano mientras los colegios están de vacaciones.",
-   "orden": 0
+   "orden": 30
   },
   {
    "id": "a002",
@@ -629,7 +629,7 @@
    "area": "",
    "persona": "",
    "notas": "Convocatoria abierta hasta el 31/12/2026.",
-   "orden": 0
+   "orden": 20
   },
   {
    "id": "a022",
@@ -648,7 +648,7 @@
    "area": "",
    "persona": "",
    "notas": "",
-   "orden": 0
+   "orden": 40
   },
   {
    "id": "a023",
@@ -763,7 +763,7 @@
    "area": "",
    "persona": "",
    "notas": "Abiertas todo el año.",
-   "orden": 0
+   "orden": 10
   },
   {
    "id": "a029",
@@ -1303,6 +1303,6 @@
    "orden": 0
   }
  ],
- "actualizado": "2026-12-09T16:24:09.918Z",
+ "actualizado": "2026-12-09T18:23:43.518Z",
  "actualizado_por": "juniorjulon"
 }
