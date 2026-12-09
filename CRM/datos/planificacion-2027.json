@@ -37,6 +37,11 @@
     "nombre": "Equipo",
     "color": "gris",
     "metas": false
+   },
+   {
+    "nombre": "PRUEBA CAT",
+    "color": "naranja",
+    "metas": false
    }
   ],
   "modalidades": [
@@ -1311,6 +1316,6 @@
    "orden": 0
   }
  ],
- "actualizado": "2026-12-09T19:32:27.319Z",
+ "actualizado": "2026-12-09T19:32:54.379Z",
  "actualizado_por": "juniorjulon"
 }
