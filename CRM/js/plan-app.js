@@ -1,8 +1,9 @@
 /* =====================================================================
    RUMBO CRM · Planificación: aplicación
-   Entrada con clave, barra de herramientas, deshacer y rehacer, ficha de
-   actividad, "Mover a…", metas, listas, historial de versiones, Excel y
-   aviso cuando otra persona guarda al mismo tiempo.
+   Entrada con clave, pestañas (Resumen, Vista visual, Tabla y Parámetros),
+   barra y filtros, deshacer y rehacer, ficha de actividad (con tipo y línea),
+   "Mover a…", historial de versiones, Excel y aviso cuando otra persona
+   guarda al mismo tiempo. El resumen y los parámetros viven en sus archivos.
    ===================================================================== */
 (function (C) {
   'use strict';
@@ -14,10 +15,11 @@
     integridad: 'sha384-NG/W3xvO3ynQEcDQYIOcZTXRtwUs83cLv1FIl9PuqWPDuNhsMRF6wutlNLFwlb71'
   };
 
+  var PESTANAS = ['resumen', 'visual', 'tabla', 'parametros'];
   var S = C.S = {
-    datos: null, adaptador: null, modo: 'github', usuario: '', puedeEditar: false,
-    pestana: 'visual', vista: 'tablero', qMovil: 1, lineaQ: 0,
-    filtros: { texto: '', lineas: {}, modalidades: {}, estado: '' },
+    datos: null, adaptador: null, modo: 'github', usuario: '', puedeEditar: false, formatoNuevo: false,
+    pestana: 'resumen', vista: 'tablero', qMovil: 1, lineaQ: 0, paramSec: 'tipos', paramLinea: '',
+    filtros: { texto: '', lineas: {}, modalidad: '', estado: '' },
     deshacer: [], rehacer: [], sesion: [],
     punteroFino: false, angosto: false, ancho: 0
   };
@@ -26,22 +28,23 @@
   function leerPreferencias() {
     try {
       var p = JSON.parse(localStorage.getItem(PREFS)) || {};
-      if (p.pestana === 'tabla' || p.pestana === 'visual') S.pestana = p.pestana;
+      if (PESTANAS.indexOf(p.pestana) >= 0) S.pestana = p.pestana;
       if (p.vista === 'linea' || p.vista === 'tablero') S.vista = p.vista;
       if (p.qMovil >= 1 && p.qMovil <= 4) S.qMovil = p.qMovil;
       if (p.lineaQ >= 0 && p.lineaQ <= 4) S.lineaQ = p.lineaQ;
+      if (p.paramSec === 'tipos' || p.paramSec === 'metas' || p.paramSec === 'listas') S.paramSec = p.paramSec;
     } catch (e) { /* nada */ }
   }
   function guardarPreferencias() {
-    try { localStorage.setItem(PREFS, JSON.stringify({ pestana: S.pestana, vista: S.vista, qMovil: S.qMovil, lineaQ: S.lineaQ })); } catch (e) { /* nada */ }
+    try { localStorage.setItem(PREFS, JSON.stringify({ pestana: S.pestana, vista: S.vista, qMovil: S.qMovil, lineaQ: S.lineaQ, paramSec: S.paramSec })); } catch (e) { /* nada */ }
   }
   function medir() {
-    var antes = S.angosto + '|' + S.punteroFino + '|' + (S.ancho < 1000);
+    var antes = S.angosto + '|' + S.punteroFino + '|' + (S.ancho < 1000) + '|' + (S.ancho < 900);
     S.ancho = window.innerWidth;
     S.angosto = S.ancho <= 760;
     S.punteroFino = window.matchMedia('(pointer: fine)').matches;
     if (S.ancho < 1000 && !S.lineaQ) S.lineaQ = S.qMovil || 1;
-    return antes !== S.angosto + '|' + S.punteroFino + '|' + (S.ancho < 1000);
+    return antes !== S.angosto + '|' + S.punteroFino + '|' + (S.ancho < 1000) + '|' + (S.ancho < 900);
   }
 
   // ── Datos y cambios ──────────────────────────────────────────────────
@@ -97,13 +100,27 @@
   }
   var DESHACER = { texto: 'Deshacer', fn: function () { deshacer(); } };
 
-  // Mover una actividad a un mes o al "sin mes" de un Q (tablero, línea de tiempo, tabla y "Mover a…")
+  // Mover una actividad a un mes o al "sin mes" de un Q (tablero, línea de tiempo, tabla y "Mover a…").
+  // o.origen: mes desde el que se arrastró (una actividad de varios meses aparece en cada mes).
+  // o.inicio: zona.valor ya es el mes en que debe empezar. o.linea: línea de la fila donde se soltó.
   function soltar(id, zona, idx, ids, o) {
     var a = buscar(id);
     if (!a) return;
-    var anio = S.datos.anio;
-    var res = zona.tipo === 'q' ? { cuando: C.aSoloQ(zona.valor), aviso: '' } : C.moverAMes(a.cuando, zona.valor, anio);
-    var linea = o && o.linea && o.linea !== a.linea ? o.linea : '';
+    o = o || {};
+    var anio = S.datos.anio, res;
+    if (zona.tipo === 'q') res = { cuando: C.aSoloQ(zona.valor), aviso: '' };
+    else {
+      var inicio = zona.valor, r = C.mesesDe(a.cuando);
+      if (C.variosMeses(a.cuando) && !o.inicio && o.origen) inicio = Math.max(1, Math.min(12, r[0] + zona.valor - o.origen));
+      // Soltar en un mes que ya ocupa (sin cambiar de inicio) solo cambia el orden
+      res = C.variosMeses(a.cuando) && !o.inicio && o.origen === zona.valor ? { cuando: a.cuando, aviso: '' } : C.moverAMes(a.cuando, inicio, anio);
+    }
+    var linea = o.linea && o.linea !== a.linea ? o.linea : '', avisoLinea = '';
+    // La línea la define el tipo: solo cambia si ese tipo también existe en la otra línea
+    if (linea && a.tipo && !C.tipoDe(a.tipo, linea)) {
+      avisoLinea = '«' + a.tipo + '» es un tipo de ' + a.linea + ', así que se quedó en esa línea. Para cambiarlo, ve a Parámetros.';
+      linea = '';
+    }
     var cambiaFecha = JSON.stringify(res.cuando) !== JSON.stringify(a.cuando);
     var orden = null;
     if (ids && isFinite(idx)) {
@@ -122,8 +139,9 @@
       if (orden) orden.forEach(function (k, i) { var y = buscarEn(d, k); if (y) y.orden = i * 10; });
     });
     if (hubo && partes.length) {
-      C.toast('«' + titulo + '» pasó ' + partes.join(' y ') + '.' + (res.aviso ? ' ' + res.aviso : ''), res.aviso ? 'aviso' : 'ok', DESHACER);
-    }
+      var extra = [res.aviso, avisoLinea].filter(Boolean).join(' ');
+      C.toast('«' + titulo + '» pasó ' + partes.join(' y ') + '.' + (extra ? ' ' + extra : ''), extra ? 'aviso' : 'ok', DESHACER);
+    } else if (avisoLinea) C.toast(avisoLinea, 'aviso');
   }
 
   var NOMBRE_CAMPO = {
@@ -141,6 +159,23 @@
       if (cambiar('Mueve «' + titulo + '» ' + C.textoDestino(r.cuando), function (d) { buscarEn(d, id).cuando = r.cuando; }) && r.aviso) {
         C.toast(r.aviso, 'aviso', DESHACER);
       }
+      return;
+    }
+    // El tipo trae su línea
+    if (campo === 'tipo') {
+      var t = C.vistas.leerTipo(valor);
+      if (!t) { pintar(); return; }
+      var cambiaLinea = t.nombre && t.linea !== a.linea;
+      if (cambiar('Cambia el tipo de «' + a.titulo + '»' + (cambiaLinea ? ' (línea ' + t.linea + ')' : ''), function (d) {
+        var x = buscarEn(d, id);
+        x.tipo = t.nombre;
+        if (t.nombre) x.linea = t.linea;
+      }) && cambiaLinea) C.toast('«' + a.titulo + '» pasó a la línea ' + t.linea + ', la de su tipo.', 'ok', DESHACER);
+      return;
+    }
+    if (campo === 'linea' && a.tipo && !C.tipoDe(a.tipo, valor)) {
+      C.toast('La línea la define el tipo «' + a.tipo + '». Cambia el tipo o edítalo en Parámetros.', 'error');
+      pintar();
       return;
     }
     if (!NOMBRE_CAMPO[campo]) return;
@@ -185,13 +220,18 @@
   // ── Pintar ───────────────────────────────────────────────────────────
   function recordarFoco() {
     var ae = document.activeElement;
-    if (!ae || ae === document.body) return null;
+    if (!ae || ae === document.body || !$('#vApp').contains(ae)) return null;
+    var f = ae.getAttribute('data-foco');
+    if (f) return '[data-foco="' + f + '"]';
     var dueno = ae.closest && ae.closest('[data-id]');
     if (dueno && ae.getAttribute('data-campo')) return '[data-id="' + dueno.getAttribute('data-id') + '"] [data-campo="' + ae.getAttribute('data-campo') + '"]';
-    var claves = ['data-abrir', 'data-mover', 'data-cuando', 'data-duplicar', 'data-filtro-linea', 'data-filtro-mod'];
+    // En el tablero una actividad de varios meses está en varias zonas: se vuelve a la misma
+    var zona = ae.closest && ae.closest('.zona[data-valor]');
+    var pre = zona ? '.zona[data-zona="' + zona.getAttribute('data-zona') + '"][data-valor="' + zona.getAttribute('data-valor') + '"] ' : '';
+    var claves = ['data-abrir', 'data-mover', 'data-cuando', 'data-duplicar', 'data-filtro-linea', 'data-tab'];
     for (var i = 0; i < claves.length; i++) {
       var v = ae.getAttribute(claves[i]);
-      if (v) return '[' + claves[i] + '="' + v.replace(/["\\]/g, '\\$&') + '"]';
+      if (v) return pre + '[' + claves[i] + '="' + v.replace(/["\\]/g, '\\$&') + '"]';
     }
     return null;
   }
@@ -202,58 +242,70 @@
     if (el && el !== document.activeElement) el.focus({ preventScroll: true });
   }
 
+  var AYUDA_TABLA = {
+    angosto: 'Toca una actividad para ver o cambiar todos sus datos.',
+    editar: 'Escribe directo en las celdas. Para poner un día o un rango de fechas, toca la celda Fecha. Arrastra una fila desde su asa para llevarla a otro mes.',
+    ver: 'Toca el ojo de una fila para ver su ficha completa.'
+  };
   function pintar() {
     clearTimeout(pintarPendiente);
     if (!S.datos) { pintarVacio(); return; }
-    var foco = recordarFoco();
+    var foco = recordarFoco(), p = S.pestana;
     $('#vacio').hidden = true;
     $('#zonaPlan').hidden = false;
+    $('#cabAcc').hidden = false;
     $('#tAnio').textContent = S.datos.anio;
+    $$('[data-tab]').forEach(function (b) {
+      var on = b.getAttribute('data-tab') === p;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on);
+      b.tabIndex = on ? 0 : -1;
+    });
+    PESTANAS.forEach(function (x) { $('#panel-' + x).hidden = x !== p; });
+    var conFiltros = p === 'visual' || p === 'tabla';
+    $('#barraFil').hidden = !conFiltros;
+    $('#leyenda').hidden = !conFiltros;
     pintarBarra();
-    C.vistas.leyenda($('#leyenda'));
-    var visual = S.pestana === 'visual';
-    $('#tabVisual').classList.toggle('on', visual);
-    $('#tabTabla').classList.toggle('on', !visual);
-    $('#tabVisual').setAttribute('aria-selected', visual);
-    $('#tabTabla').setAttribute('aria-selected', !visual);
-    $('#tabVisual').tabIndex = visual ? 0 : -1;
-    $('#tabTabla').tabIndex = visual ? -1 : 0;
-    $('#panelVisual').hidden = !visual;
-    $('#panelTabla').hidden = visual;
-    if (visual) {
-      C.vistas.resumen($('#resumen'));
+    if (conFiltros) C.vistas.leyenda($('#leyenda'));
+    if (p === 'resumen') C.resumen.pintar($('#resumenCont'));
+    else if (p === 'visual') {
       pintarSegmentos();
+      C.vistas.simbolos($('#simbolos'));
       if (S.vista === 'tablero') C.vistas.tablero($('#vistaCont'));
       else C.vistas.linea($('#vistaCont'));
-    } else {
-      $('#ayudaTabla').textContent = S.angosto
-        ? 'Toca una actividad para ver o cambiar todos sus datos.'
-        : S.puedeEditar
-          ? 'Escribe directo en las celdas. Arrastra una fila desde su asa para llevarla a otro mes. Para cambiar la fecha, toca la celda Fecha.'
-          : 'Toca el ojo de una fila para ver su ficha completa.';
+    } else if (p === 'tabla') {
+      $('#ayudaTabla').textContent = S.angosto ? AYUDA_TABLA.angosto : S.puedeEditar ? AYUDA_TABLA.editar : AYUDA_TABLA.ver;
       C.vistas.tabla($('#tablaCont'));
-    }
+    } else C.parametros.pintar($('#paramCont'));
     devolverFoco(foco);
   }
 
   function pintarBarra() {
-    var ed = S.puedeEditar, total = S.datos.actividades.length, vis = C.vistas.visibles().length;
-    $('#btnNueva').hidden = !ed;
+    var ed = S.puedeEditar;
+    $('#btnNueva').hidden = !ed || S.pestana === 'parametros';
     $('#btnDeshacer').hidden = !ed;
     $('#btnRehacer').hidden = !ed;
+    $('#btnImportar').hidden = !ed;
     $('#btnDeshacer').disabled = !S.deshacer.length;
     $('#btnRehacer').disabled = !S.rehacer.length;
     $('#btnDeshacer').title = S.deshacer.length ? 'Deshacer: ' + S.deshacer[S.deshacer.length - 1].etiqueta : 'Nada que deshacer';
     $('#btnRehacer').title = S.rehacer.length ? 'Rehacer: ' + S.rehacer[S.rehacer.length - 1].etiqueta : 'Nada que rehacer';
-    $$('#menuMas [data-editor]').forEach(function (b) { b.hidden = !ed; });
-    var fe = $('#fEstado'), actual = S.filtros.estado;
-    fe.innerHTML = '<option value="">Todos los estados</option>' + S.datos.listas.estados.map(function (e) {
-      return '<option value="' + esc(e.nombre) + '"' + (e.nombre === actual ? ' selected' : '') + '>' + esc(e.nombre) + '</option>';
+    $('#barra').hidden = !ed && S.pestana !== 'visual' && S.pestana !== 'tabla';
+    var L = S.datos.listas, f = S.filtros;
+    // Un filtro que apunta a algo que ya no existe se quita solo
+    if (f.estado && !L.estados.some(function (e) { return e.nombre === f.estado; })) f.estado = '';
+    if (f.modalidad && !L.modalidades.some(function (e) { return e.nombre === f.modalidad; })) f.modalidad = '';
+    Object.keys(f.lineas).forEach(function (k) { if (!C.lineaDe(k)) delete f.lineas[k]; });
+    var corto = S.ancho < 900;
+    $('#fEstado').innerHTML = '<option value="">' + (corto ? 'Estado' : 'Todos los estados') + '</option>' + L.estados.map(function (e) {
+      return '<option value="' + esc(e.nombre) + '"' + (e.nombre === f.estado ? ' selected' : '') + '>' + esc(e.nombre) + '</option>';
     }).join('');
-    if (document.activeElement !== $('#fBuscar')) $('#fBuscar').value = S.filtros.texto;
-    var filtrado = C.vistas.hayFiltros();
-    $('#filtroInfo').hidden = !filtrado;
-    $('#contador').textContent = 'Mostrando ' + vis + ' de ' + total + ' actividades.';
+    $('#fModalidad').innerHTML = '<option value="">' + (corto ? 'Modalidad' : 'Todas las modalidades') + '</option>' + L.modalidades.map(function (e) {
+      return '<option value="' + esc(e.nombre) + '"' + (e.nombre === f.modalidad ? ' selected' : '') + '>' + esc(e.nombre) + '</option>';
+    }).join('');
+    $('#fEstado').classList.toggle('activo', !!f.estado);
+    $('#fModalidad').classList.toggle('activo', !!f.modalidad);
+    if (document.activeElement !== $('#fBuscar')) $('#fBuscar').value = f.texto;
   }
 
   function pintarSegmentos() {
@@ -278,6 +330,7 @@
 
   function pintarVacio() {
     $('#zonaPlan').hidden = true;
+    $('#cabAcc').hidden = true;
     var v = $('#vacio');
     v.hidden = false;
     v.innerHTML = '<div class="bloque vacio-plan">' +
@@ -367,6 +420,9 @@
       S.puedeEditar = !!u.puedeEditar;
       return adaptador.cargar();
     }).then(function (r) {
+      // Datos guardados por una versión más nueva de esta página: se pueden ver, pero no guardar encima
+      S.formatoNuevo = !!(r.datos && +r.datos.formato > C.FORMATO);
+      if (S.formatoNuevo) S.puedeEditar = false;
       S.datos = r.datos ? C.normalizarDatos(r.datos) : null;
       S.deshacer = [];
       S.rehacer = [];
@@ -383,6 +439,9 @@
       $('#uNombre').textContent = S.modo === 'local' ? 'Modo de prueba' : '@' + S.usuario;
       $('#bannerPrueba').hidden = S.modo !== 'local';
       $('#avisoLectura').hidden = S.puedeEditar;
+      $('#avisoLecturaTxt').textContent = S.formatoNuevo
+        ? 'Hay una versión más nueva del CRM. Recarga la página (Ctrl + F5) para poder editar.'
+        : 'Solo puedes ver. Tu clave no permite guardar cambios.';
       $('#btnSalir').innerHTML = S.modo === 'local' ? 'Salir<span class="solo-ancho"> del modo de prueba</span>' : 'Salir';
       mostrar('vApp');
       pintarEstado('ok');
@@ -459,6 +518,7 @@
       S.adaptador.cargar().then(function (r) {
         S.deshacer.push({ datos: C.clonar(S.datos), etiqueta: 'Tus cambios antes de cargar la versión nueva' });
         S.rehacer = [];
+        verificarFormato(r.datos);
         S.datos = r.datos ? C.normalizarDatos(r.datos) : S.datos;
         C.aceptarRemoto(r.version);
         m.cerrar(true);
@@ -486,11 +546,27 @@
 
   // Cada 45 segundos (y al volver a la pestaña) revisa si otra persona guardó
   var revisor = null;
+  // ¿Está escribiendo en un campo? Entonces no se repinta para no borrar lo que escribe.
+  function escribiendo() {
+    var ae = document.activeElement;
+    return !!(ae && ae !== $('#fBuscar') && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && $('#vApp').contains(ae));
+  }
+  function verificarFormato(datos) {
+    if (datos && +datos.formato > C.FORMATO && !S.formatoNuevo) {
+      S.formatoNuevo = true;
+      S.puedeEditar = false;
+      $('#avisoLectura').hidden = false;
+      $('#avisoLecturaTxt').textContent = 'Hay una versión más nueva del CRM. Recarga la página (Ctrl + F5) para poder editar.';
+      pintarEstado('ok');
+    }
+  }
   function revisarOtros() {
     if (!S.adaptador || !S.datos && S.modo === 'local' || document.visibilityState !== 'visible') return;
-    if (C.hayPendientes() || C.G.bloqueado || $('.modal-fondo')) return;
+    if (C.hayPendientes() || C.G.bloqueado || $('.modal-fondo') || escribiendo()) return;
     S.adaptador.revisar(C.G.version).then(function (r) {
+      // (Si justo empezó a escribir, igual se carga: la consulta ya marcó la versión como vista)
       if (!r.cambio || C.hayPendientes()) return;
+      verificarFormato(r.datos);
       S.datos = C.normalizarDatos(r.datos);
       C.aceptarRemoto(r.version);
       S.deshacer = [];
@@ -519,19 +595,25 @@
     return '<div class="campo' + (ancho ? ' ancho-total' : '') + '"><label class="form-label" for="' + id + '">' + etiqueta + '</label>' + control + (ayuda ? '<div class="ayuda">' + ayuda + '</div>' : '') + '</div>';
   }
 
-  // Editor de "Cuándo": día exacto, solo mes, solo Q o varios meses
-  var TIPOS_CUANDO = [['dia', 'Día exacto'], ['mes', 'Solo mes'], ['q', 'Solo Q'], ['rango', 'Varios meses']];
+  // Editor de "Cuándo": un día, varios días (rango de fechas), solo mes, varios meses o solo Q
+  var TIPOS_CUANDO = [['dia', 'Un día'], ['fechas', 'Varios días'], ['mes', 'Solo mes'], ['rango', 'Varios meses'], ['q', 'Solo Q']];
   function htmlCuando(c, anio) {
-    var m0 = C.mesesDe(c)[0], fecha = c.tipo === 'dia' ? c.fecha : C.iso(anio, m0, 1);
-    var desde = c.tipo === 'rango' ? c.desde : m0, hasta = c.tipo === 'rango' ? c.hasta : Math.min(12, m0 + 2);
+    var m0 = C.mesesDe(c)[0], fecha = c.tipo === 'dia' ? c.fecha : c.tipo === 'fechas' ? c.desde : C.iso(anio, m0, 1);
+    var ini = c.tipo === 'fechas' ? c.desde : fecha, fin = c.tipo === 'fechas' ? c.hasta : (fecha < anio + '-12-31' ? C.sumarDias(fecha, 1) : fecha);
+    var r = C.mesesDe(c), desde = c.tipo === 'rango' ? c.desde : r[0], hasta = c.tipo === 'rango' ? c.hasta : Math.max(r[1], Math.min(12, r[0] + 2));
     if (hasta <= desde) { desde = Math.min(desde, 11); hasta = desde + 1; }
+    var lim = ' min="' + anio + '-01-01" max="' + anio + '-12-31"';
     return '<fieldset class="cuando ancho-total"><legend class="form-label">Cuándo</legend>' +
       '<div class="seg cuando-seg" role="radiogroup" aria-label="Tipo de fecha">' + TIPOS_CUANDO.map(function (t) {
         return '<button type="button" role="radio" data-tc="' + t[0] + '" class="' + (c.tipo === t[0] ? 'on' : '') + '" aria-checked="' + (c.tipo === t[0]) + '">' + t[1] + '</button>';
       }).join('') + '</div>' +
       '<div class="cuando-p" data-p="dia"' + (c.tipo !== 'dia' ? ' hidden' : '') + '>' +
-        campo('c-fecha', 'Fecha', '<input class="form-input" type="date" id="c-fecha" min="' + anio + '-01-01" max="' + anio + '-12-31" value="' + fecha + '">') +
+        campo('c-fecha', 'Fecha', '<input class="form-input" type="date" id="c-fecha"' + lim + ' value="' + fecha + '">') +
         '<div class="cuando-info" id="c-info" aria-live="polite"></div></div>' +
+      '<div class="cuando-p" data-p="fechas"' + (c.tipo !== 'fechas' ? ' hidden' : '') + '><div class="fila-2">' +
+        campo('c-ini', 'Desde', '<input class="form-input" type="date" id="c-ini"' + lim + ' value="' + ini + '">') +
+        campo('c-fin', 'Hasta', '<input class="form-input" type="date" id="c-fin"' + lim + ' value="' + fin + '">') + '</div>' +
+        '<div class="cuando-info" id="c-info2" aria-live="polite"></div></div>' +
       '<div class="cuando-p" data-p="mes"' + (c.tipo !== 'mes' ? ' hidden' : '') + '>' +
         campo('c-mes', 'Mes', '<select class="form-select" id="c-mes">' + opcionesMeses(m0) + '</select>', 'El día queda por definir.') + '</div>' +
       '<div class="cuando-p" data-p="q"' + (c.tipo !== 'q' ? ' hidden' : '') + '>' +
@@ -543,20 +625,55 @@
         campo('c-hasta', 'Hasta', '<select class="form-select" id="c-hasta">' + opcionesMeses(hasta) + '</select>') + '</div></div>' +
     '</fieldset>';
   }
-  function enlazarCuando(m) {
-    var info = m.$('#c-info'), fecha = m.$('#c-fecha');
+  function htmlAviso(av) {
+    return av ? '<span class="cuando-aviso"><i class="ti ti-alert-triangle" aria-hidden="true"></i> ' + esc(av.texto) + '</span>' : '';
+  }
+  function enlazarCuando(m, anio) {
+    var info = m.$('#c-info'), fecha = m.$('#c-fecha'), info2 = m.$('#c-info2'), ini = m.$('#c-ini'), fin = m.$('#c-fin');
+    function delAnio(v) { var f = C.leerIso(v); return f && f.a === anio; }
     function mostrarInfo() {
-      var v = fecha.value, f = C.leerIso(v);
-      if (!f) { info.innerHTML = ''; return; }
-      var av = C.avisoDia(v);
-      info.innerHTML = '<span>' + esc(C.mayus(C.textoDia(v))) + '</span>' + (av ? '<span class="cuando-aviso"><i class="ti ti-alert-triangle" aria-hidden="true"></i> ' + esc(av.texto) + '</span>' : '');
+      var v = fecha.value;
+      info.innerHTML = delAnio(v) ? '<span>' + esc(C.mayus(C.textoDia(v))) + '</span>' + htmlAviso(C.avisoDia(v)) : '';
+    }
+    function mostrarRango() {
+      var a = ini.value, b = fin.value;
+      if (!delAnio(a) || !delAnio(b)) { info2.innerHTML = ''; return; }
+      if (b <= a) { info2.innerHTML = '<span class="cuando-aviso">La fecha "Hasta" debe ser después de "Desde".</span>'; return; }
+      var c = { tipo: 'fechas', desde: a, hasta: b }, r = C.mesesDe(c), n = C.diasEntre(a, b) + 1;
+      var meses = [];
+      for (var k = r[0]; k <= r[1]; k++) meses.push(C.MESES[k - 1].toLowerCase());
+      info2.innerHTML = '<span>' + n + ' días: ' + esc(C.textoCuando(c).replace(/^Del /, 'del ')) + '.</span>' +
+        (meses.length > 1 ? '<span>Aparece en ' + esc(meses.slice(0, -1).join(', ') + ' y ' + meses[meses.length - 1]) + '.</span>' : '') + htmlAviso(C.avisoCuando(c));
     }
     fecha.addEventListener('input', mostrarInfo);
     fecha.addEventListener('change', mostrarInfo);
+    // Si "Desde" pasa a "Hasta", "Hasta" se corre para conservar cuántos días dura
+    var largo = delAnio(ini.value) && delAnio(fin.value) && fin.value > ini.value ? C.diasEntre(ini.value, fin.value) : 1;
+    ini.addEventListener('change', function () {
+      if (delAnio(ini.value)) {
+        if (!delAnio(fin.value) || fin.value <= ini.value) {
+          var nuevo = C.sumarDias(ini.value, Math.max(1, largo));
+          fin.value = nuevo.slice(0, 4) === String(anio) ? nuevo : anio + '-12-31';
+        }
+        largo = Math.max(1, C.diasEntre(ini.value, fin.value));
+      }
+      mostrarRango();
+    });
+    fin.addEventListener('change', function () { if (delAnio(ini.value) && delAnio(fin.value) && fin.value > ini.value) largo = C.diasEntre(ini.value, fin.value); mostrarRango(); });
+    ini.addEventListener('input', mostrarRango);
+    fin.addEventListener('input', mostrarRango);
     mostrarInfo();
+    mostrarRango();
     m.$$('[data-tc]').forEach(function (b) {
       b.addEventListener('click', function () {
         var t = b.getAttribute('data-tc');
+        // Al pasar de un día a varios (o al revés) se lleva la fecha que ya estaba
+        if (t === 'fechas' && delAnio(fecha.value) && m.$('[data-tc="dia"]').classList.contains('on')) {
+          ini.value = fecha.value;
+          if (!delAnio(fin.value) || fin.value <= ini.value) fin.value = ini.value < anio + '-12-31' ? C.sumarDias(ini.value, 1) : ini.value;
+          mostrarRango();
+        }
+        if (t === 'dia' && delAnio(ini.value) && m.$('[data-tc="fechas"]').classList.contains('on')) { fecha.value = ini.value; mostrarInfo(); }
         m.$$('[data-tc]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
         m.$$('.cuando-p').forEach(function (p) { p.hidden = p.getAttribute('data-p') !== t; });
       });
@@ -569,6 +686,13 @@
       if (!f || f.a !== anio) return { error: 'Elige una fecha de ' + anio + '.', campo: m.$('#c-fecha') };
       return { cuando: { tipo: 'dia', fecha: v } };
     }
+    if (t === 'fechas') {
+      var a = m.$('#c-ini').value, z = m.$('#c-fin').value, fa = C.leerIso(a), fz = C.leerIso(z);
+      if (!fa || fa.a !== anio) return { error: 'Elige la fecha "Desde" (de ' + anio + ').', campo: m.$('#c-ini') };
+      if (!fz || fz.a !== anio) return { error: 'Elige la fecha "Hasta" (de ' + anio + ').', campo: m.$('#c-fin') };
+      if (z <= a) return { error: '"Hasta" debe ser después de "Desde". Si es un solo día, elige Un día.', campo: m.$('#c-fin') };
+      return { cuando: { tipo: 'fechas', desde: a, hasta: z } };
+    }
     if (t === 'mes') return { cuando: { tipo: 'mes', mes: +m.$('#c-mes').value } };
     if (t === 'q') return { cuando: { tipo: 'q', q: +m.$('#c-q').value } };
     var d = +m.$('#c-desde').value, h = +m.$('#c-hasta').value;
@@ -580,7 +704,7 @@
     var L = S.datos.listas;
     // Si hay filtros en la leyenda, propone una línea y una modalidad que se vean, para que la nueva no desaparezca al guardar
     var linea = L.lineas.filter(function (l) { return !S.filtros.lineas[l.nombre]; })[0] || L.lineas[0];
-    var modalidad = L.modalidades.filter(function (x) { return !S.filtros.modalidades[x.nombre]; })[0] || L.modalidades[0];
+    var modalidad = L.modalidades.filter(function (x) { return x.nombre === S.filtros.modalidad; })[0] || L.modalidades[0];
     var a = {
       id: C.uid(), titulo: '', linea: linea.nombre, tipo: '', modalidad: modalidad.nombre,
       cuando: { tipo: 'mes', mes: S.vista === 'tablero' && S.ancho < 700 ? S.qMovil * 3 - 2 : 1 },
@@ -599,8 +723,9 @@
     var html = '<form id="formFicha" novalidate><fieldset class="ficha"' + (ed ? '' : ' disabled') + '><legend class="sr">Datos de la actividad</legend>' +
       '<div class="form-grid ficha-grid">' +
       campo('f-titulo', 'Actividad específica', '<input class="form-input" id="f-titulo" maxlength="200" value="' + esc(a.titulo) + '" placeholder="Ej.: Rumbo hacia tu futuro"' + (nuevo ? ' autofocus' : '') + '>', '', true) +
-      campo('f-linea', 'Línea del planning', '<select class="form-select" id="f-linea">' + opciones(L.lineas, a.linea) + '</select>') +
-      campo('f-tipo', 'Tipo de actividad', '<input class="form-input" id="f-tipo" list="dl-tipos-ficha" maxlength="120" value="' + esc(a.tipo) + '" placeholder="Elige o escribe uno nuevo">') +
+      '<div class="campo"><label class="form-label" for="f-tipo">Tipo de actividad</label><select class="form-select" id="f-tipo">' + C.vistas.opcionesTipo(a.tipo, a.linea) + '</select>' +
+        (ed ? '<button class="link-btn en-linea ficha-nuevo-tipo" type="button" data-nuevo-tipo><i class="ti ti-plus" aria-hidden="true"></i> Crear un tipo nuevo</button>' : '') + '</div>' +
+      campo('f-linea', 'Línea del planning', '<select class="form-select" id="f-linea">' + opciones(L.lineas, a.linea) + '</select>', '<span id="f-linea-ayuda"></span>') +
       campo('f-modalidad', 'Modalidad', '<select class="form-select" id="f-modalidad">' + opciones(L.modalidades, a.modalidad) + '</select>') +
       campo('f-estado', 'Estado', '<select class="form-select" id="f-estado">' + opciones(L.estados, a.estado) + '</select>') +
       htmlCuando(a.cuando, anio) +
@@ -610,8 +735,7 @@
       campo('f-area', 'Área responsable', '<select class="form-select" id="f-area">' + opciones(L.areas, a.area, 'Sin área') + '</select>') +
       campo('f-persona', 'Persona responsable', '<input class="form-input" id="f-persona" maxlength="120" value="' + esc(a.persona) + '">') +
       campo('f-notas', 'Notas', '<textarea class="form-textarea" id="f-notas" rows="3" maxlength="3000">' + esc(a.notas) + '</textarea>', 'No escribas datos personales: la planificación se guarda en GitHub.', true) +
-      '</div></fieldset>' +
-      '<datalist id="dl-tipos-ficha">' + L.tipos.map(function (t) { return '<option value="' + esc(t) + '">'; }).join('') + '</datalist></form>';
+      '</div></fieldset></form>';
     var pie;
     if (!ed) pie = '<button class="btn btn-primary" type="button" data-cerrar>Cerrar</button>';
     else if (nuevo) pie = '<button class="btn btn-line" type="button" data-cerrar>Cancelar</button><button class="btn btn-primary" type="button" data-guardar>Agregar actividad</button>';
@@ -633,11 +757,55 @@
     function foto() {
       return m.$$('input, select, textarea').map(function (x) { return x.value; }).join('|') + '|' + ((m.$('[data-tc].on') || {}).textContent || '');
     }
-    enlazarCuando(m);
+    // El tipo trae su línea: con tipo, la línea queda fija; sin tipo, se elige a mano
+    function sincronizarLinea() {
+      var t = C.vistas.leerTipo(m.$('#f-tipo').value), sel = m.$('#f-linea'), ayuda = m.$('#f-linea-ayuda');
+      if (t && t.nombre) {
+        sel.value = t.linea;
+        sel.disabled = true;
+        ayuda.textContent = 'La pone el tipo «' + t.nombre + '». Para cambiarla, edita el tipo en Parámetros.';
+      } else {
+        sel.disabled = !ed;
+        ayuda.textContent = ed ? 'Sin tipo, elige la línea aquí.' : '';
+      }
+    }
+    sincronizarLinea();
+    m.$('#f-tipo').addEventListener('change', sincronizarLinea);
+    enlazarCuando(m, anio);
     inicial = foto();
     m.$('#formFicha').addEventListener('submit', function (e) { e.preventDefault(); if (ed) guardarFicha(); });
     m.$$('[data-cerrar]').forEach(function (b) { b.addEventListener('click', function () { m.cerrar(); }); });
     if (!ed) return;
+
+    // Crear un tipo sin salir de la ficha (queda guardado aunque luego canceles la ficha)
+    m.$('[data-nuevo-tipo]').addEventListener('click', function () {
+      var lineaActual = m.$('#f-linea').value;
+      var v = C.modal({
+        titulo: 'Crear un tipo de actividad', chico: true,
+        html: '<form id="formTipo" novalidate>' +
+          campo('nt-nombre', 'Nombre del tipo', '<input class="form-input" id="nt-nombre" maxlength="120" placeholder="Ej.: Rifa" autocomplete="off" autofocus>') +
+          campo('nt-linea', 'Línea', '<select class="form-select" id="nt-linea">' + opciones(S.datos.listas.lineas, lineaActual) + '</select>', 'Todas las actividades de este tipo irán en esta línea.') + '</form>',
+        pie: '<button class="btn btn-line" type="button" data-no>Cancelar</button><button class="btn btn-primary" type="button" data-si>Crear tipo</button>'
+      });
+      function crear() {
+        var input = v.$('#nt-nombre'), nombre = input.value.replace(/\s+/g, ' ').trim(), linea = v.$('#nt-linea').value;
+        if (!nombre) { input.classList.add('invalido'); input.focus(); C.toast('Escribe el nombre del tipo.', 'error'); return; }
+        var existente = S.datos.listas.tipos.filter(function (t) { return t.linea === linea && C.normal(t.nombre) === C.normal(nombre); })[0];
+        if (!existente) {
+          cambiar('Crea el tipo «' + nombre + '» en ' + linea, function (d) { d.listas.tipos.push({ nombre: nombre, linea: linea }); });
+          C.toast('Se creó el tipo «' + nombre + '» en ' + linea + '.', 'ok');
+        } else C.toast('«' + existente.nombre + '» ya existía en ' + linea + '. Quedó elegido.', 'ok');
+        var t = existente || C.tipoDe(nombre, linea);
+        v.cerrar(true);
+        m.$('#f-tipo').innerHTML = C.vistas.opcionesTipo(t ? t.nombre : '', t ? t.linea : '');
+        sincronizarLinea();
+        m.$('#f-tipo').focus();
+      }
+      v.$('[data-no]').addEventListener('click', function () { v.cerrar(); });
+      v.$('[data-si]').addEventListener('click', crear);
+      v.$('#formTipo').addEventListener('submit', function (e) { e.preventDefault(); crear(); });
+      v.$('#nt-nombre').addEventListener('input', function () { this.classList.remove('invalido'); });
+    });
 
     function guardarFicha() {
       var titulo = m.$('#f-titulo').value.replace(/\s+/g, ' ').trim();
@@ -647,15 +815,17 @@
         C.toast('Escribe el nombre de la actividad.', 'error');
         return;
       }
+      var tipo = C.vistas.leerTipo(m.$('#f-tipo').value);
+      if (!tipo) { m.$('#f-tipo').focus(); C.toast('Elige el tipo de actividad otra vez.', 'error'); return; }
       var c = leerCuando(m, anio);
       if (c.error) { c.campo.classList.add('invalido'); c.campo.focus(); C.toast(c.error, 'error'); return; }
       var datos = {
-        titulo: titulo, linea: m.$('#f-linea').value, tipo: m.$('#f-tipo').value.replace(/\s+/g, ' ').trim(),
+        titulo: titulo, tipo: tipo.nombre, linea: tipo.nombre ? tipo.linea : m.$('#f-linea').value,
         modalidad: m.$('#f-modalidad').value, estado: m.$('#f-estado').value, cuando: c.cuando,
         publico: m.$('#f-publico').value.trim(), lugar: m.$('#f-lugar').value.trim(), costo: m.$('#f-costo').value,
         area: m.$('#f-area').value, persona: m.$('#f-persona').value.trim(), notas: m.$('#f-notas').value.trim()
       };
-      var aviso = c.cuando.tipo === 'dia' ? C.avisoDia(c.cuando.fecha) : null;
+      var aviso = C.avisoCuando(c.cuando);
       var hubo = cambiar((nuevo ? 'Agrega «' : 'Edita «') + titulo + '»', function (d) {
         if (nuevo) { a.orden = 9999; for (var k in datos) a[k] = datos[k]; d.actividades.push(a); }
         else { var x = buscarEn(d, id); for (var k2 in datos) x[k2] = datos[k2]; }
@@ -687,11 +857,12 @@
       html: '<form id="formCuando" novalidate>' + htmlCuando(a.cuando, anio) + '</form>',
       pie: '<button class="btn btn-line" type="button" data-cerrar>Cancelar</button><button class="btn btn-primary" type="button" data-guardar>Guardar fecha</button>'
     });
-    enlazarCuando(m);
+    enlazarCuando(m, anio);
+    m.$$('#formCuando input').forEach(function (x) { x.addEventListener('input', function () { x.classList.remove('invalido'); }); });
     function guardar() {
       var c = leerCuando(m, anio);
       if (c.error) { c.campo.classList.add('invalido'); c.campo.focus(); C.toast(c.error, 'error'); return; }
-      var titulo = a.titulo, av = c.cuando.tipo === 'dia' ? C.avisoDia(c.cuando.fecha) : null;
+      var titulo = a.titulo, av = C.avisoCuando(c.cuando);
       m.cerrar(true);
       if (cambiar('Mueve «' + titulo + '» ' + C.textoDestino(c.cuando), function (d) { buscarEn(d, id).cuando = c.cuando; })) {
         C.toast('«' + titulo + '» pasó ' + C.textoDestino(c.cuando) + '.' + (av ? ' ' + av.texto : ''), av ? 'aviso' : 'ok', DESHACER);
@@ -706,9 +877,9 @@
   function abrirMover(id) {
     var a = buscar(id);
     if (!a || !S.puedeEditar) return;
-    var zona = C.vistas.zonaDe(a), rango = a.cuando.tipo === 'rango';
+    var zona = C.vistas.zonaDe(a), varios = C.variosMeses(a.cuando), tipo = a.cuando.tipo;
     var html = '<p class="p-sub">Ahora: <strong>' + esc(C.textoCuando(a.cuando)) + '</strong>.' +
-      (rango ? ' Elige el mes en que empieza la franja.' : a.cuando.tipo === 'dia' ? ' Se mantiene el número de día.' : '') + '</p><div class="mv">';
+      (varios ? ' Elige el mes en que empieza; se mantiene cuánto dura.' : tipo === 'dia' ? ' Se mantiene el número de día.' : tipo === 'fechas' ? ' Se mantienen los días y cuánto dura.' : '') + '</p><div class="mv">';
     for (var q = 1; q <= 4; q++) {
       html += '<div class="mv-q"><div class="mv-t">Q' + q + '</div><div class="mv-l">';
       for (var mes = q * 3 - 2; mes <= q * 3; mes++) {
@@ -728,211 +899,6 @@
     m.$$('[data-mv-mes]').forEach(function (b) { b.addEventListener('click', function () { ir({ tipo: 'mes', valor: +b.getAttribute('data-mv-mes') }); }); });
     m.$$('[data-mv-q]').forEach(function (b) { b.addEventListener('click', function () { ir({ tipo: 'q', valor: +b.getAttribute('data-mv-q') }); }); });
     m.$('[data-exacta]').addEventListener('click', function () { m.cerrar(true); editarCuando(id); });
-  }
-
-  // ── Metas ────────────────────────────────────────────────────────────
-  function abrirMetas() {
-    if (!S.puedeEditar) return;
-    var M = C.clonar(S.datos.metas), L = S.datos.listas;
-    function filaFin(f, i) {
-      return '<div class="fila-fin" data-i="' + i + '">' +
-        '<div class="campo"><label class="form-label" for="mf-t' + i + '">Tipo de actividad</label><input class="form-input" id="mf-t' + i + '" list="dl-tipos-metas" value="' + esc(f.tipo) + '"></div>' +
-        '<div class="campo"><label class="form-label" for="mf-m' + i + '">Meta del año</label><input class="form-input" id="mf-m' + i + '" type="number" inputmode="numeric" min="0" max="999" value="' + f.meta + '"></div>' +
-        '<button class="btn-ico rojo" type="button" data-quitar="' + i + '" aria-label="Quitar ' + esc(f.tipo || 'esta meta') + '" title="Quitar"><i class="ti ti-trash" aria-hidden="true"></i></button></div>';
-    }
-    function htmlMetas() {
-      var h = '<p class="p-sub">Presenciales y virtuales cuentan solo las líneas marcadas "Cuenta en metas" en Listas. No cuentan las canceladas ni las franjas de varios meses.</p>' +
-        '<div class="metas-q">';
-      for (var q = 1; q <= 4; q++) {
-        h += '<div class="metas-q-c"><div class="mv-t">Q' + q + '</div>' +
-          '<div class="campo"><label class="form-label" for="mp' + q + '">Presenciales</label><input class="form-input" id="mp' + q + '" type="number" inputmode="numeric" min="0" max="99" value="' + M.presenciales[q - 1] + '"></div>' +
-          '<div class="campo"><label class="form-label" for="mv' + q + '">Virtuales</label><input class="form-input" id="mv' + q + '" type="number" inputmode="numeric" min="0" max="99" value="' + M.virtuales[q - 1] + '"></div></div>';
-      }
-      h += '</div><h3 class="sub-t">Financiamiento del año</h3><p class="p-sub">Cuenta las actividades de cada tipo, en todo el año.</p><div id="listaFin">' +
-        M.financiamiento.map(filaFin).join('') + '</div>' +
-        '<button class="btn btn-line btn-sm" type="button" id="btnMasFin"><i class="ti ti-plus" aria-hidden="true"></i> Agregar meta</button>' +
-        '<datalist id="dl-tipos-metas">' + L.tipos.map(function (t) { return '<option value="' + esc(t) + '">'; }).join('') + '</datalist>';
-      return h;
-    }
-    var m = C.modal({
-      titulo: 'Metas ' + S.datos.anio, html: htmlMetas(),
-      pie: '<button class="btn btn-line" type="button" data-cerrar>Cancelar</button><button class="btn btn-primary" type="button" data-guardar>Guardar metas</button>'
-    });
-    function leerFin() {
-      return m.$$('.fila-fin').map(function (f) {
-        var i = f.getAttribute('data-i');
-        return { tipo: m.$('#mf-t' + i).value.replace(/\s+/g, ' ').trim(), meta: Math.max(0, Math.min(999, parseInt(m.$('#mf-m' + i).value, 10) || 0)) };
-      });
-    }
-    function repintarFin(lista) {
-      m.$('#listaFin').innerHTML = lista.map(filaFin).join('');
-    }
-    m.$('#listaFin').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-quitar]');
-      if (!b) return;
-      var lista = leerFin();
-      lista.splice(+b.getAttribute('data-quitar'), 1);
-      repintarFin(lista);
-    });
-    m.$('#btnMasFin').addEventListener('click', function () {
-      var lista = leerFin();
-      lista.push({ tipo: '', meta: 1 });
-      repintarFin(lista);
-      var ult = m.$$('.fila-fin input[list]').pop();
-      if (ult) ult.focus();
-    });
-    m.$('[data-cerrar]').addEventListener('click', function () { m.cerrar(); });
-    m.$('[data-guardar]').addEventListener('click', function () {
-      var nuevas = { presenciales: [], virtuales: [], financiamiento: leerFin().filter(function (f) { return f.tipo; }) };
-      for (var q = 1; q <= 4; q++) {
-        nuevas.presenciales.push(Math.max(0, Math.min(99, parseInt(m.$('#mp' + q).value, 10) || 0)));
-        nuevas.virtuales.push(Math.max(0, Math.min(99, parseInt(m.$('#mv' + q).value, 10) || 0)));
-      }
-      m.cerrar(true);
-      if (cambiar('Cambia las metas', function (d) { d.metas = nuevas; })) C.toast('Metas guardadas.', 'ok', DESHACER);
-    });
-  }
-
-  // ── Listas (líneas, modalidades, tipos, estados, costos y áreas) ─────
-  var SECCIONES = [
-    ['lineas', 'Líneas', true], ['modalidades', 'Modalidades', true], ['tipos', 'Tipos', false],
-    ['estados', 'Estados', true], ['costos', 'Costos', false], ['areas', 'Áreas', false]
-  ];
-  var CAMPO_LISTA = { lineas: 'linea', modalidades: 'modalidad', tipos: 'tipo', estados: 'estado', costos: 'costo', areas: 'area' };
-
-  function abrirListas() {
-    if (!S.puedeEditar) return;
-    // Copia de trabajo: cada elemento recuerda su nombre original para aplicar los cambios de nombre
-    var W = {}, activa = 'lineas';
-    SECCIONES.forEach(function (s) {
-      W[s[0]] = S.datos.listas[s[0]].map(function (x) {
-        var o = typeof x === 'string' ? { nombre: x } : C.clonar(x);
-        o._orig = o.nombre;
-        return o;
-      });
-    });
-    function usos(seccion, nombre) {
-      if (!nombre) return 0;
-      var c = CAMPO_LISTA[seccion];
-      return S.datos.actividades.filter(function (a) { return a[c] === nombre; }).length;
-    }
-    function opcionesColor(actual) {
-      return Object.keys(C.PALETA).map(function (k) { return '<option value="' + k + '"' + (k === actual ? ' selected' : '') + '>' + C.PALETA[k] + '</option>'; }).join('');
-    }
-    function opcionesIcono(actual) {
-      return Object.keys(C.ICONOS).map(function (k) { return '<option value="' + k + '"' + (k === actual ? ' selected' : '') + '>' + C.ICONOS[k] + '</option>'; }).join('');
-    }
-    function htmlSeccion() {
-      var lista = W[activa], conColor = activa === 'lineas' || activa === 'estados';
-      var ayuda = {
-        lineas: 'El color se usa en el tablero y la línea de tiempo. "Cuenta en metas" suma sus actividades a las metas de presenciales y virtuales.',
-        modalidades: 'El ícono aparece en cada tarjeta.',
-        tipos: 'También puedes crear un tipo nuevo escribiéndolo en la ficha de una actividad.',
-        estados: 'Las actividades con un estado que empieza con "Cancelada" no cuentan para las metas.',
-        costos: 'Opciones para la columna Costo.',
-        areas: 'Áreas del equipo que pueden ser responsables.'
-      }[activa];
-      return '<p class="p-sub">' + ayuda + ' Si cambias un nombre, se actualiza en todas las actividades.</p>' +
-        '<div class="ls-lista">' + lista.map(function (x, i) {
-          var n = usos(activa, x._orig);
-          return '<div class="ls-fila' + (conColor ? ' c-' + x.color : '') + '">' +
-            (conColor ? '<span class="lt-punto" aria-hidden="true"></span>' : activa === 'modalidades' ? '<i class="ti ti-' + x.icono + ' ls-ico" aria-hidden="true"></i>' : '') +
-            '<label class="sr" for="ls-n' + i + '">Nombre</label><input class="form-input ls-nombre" id="ls-n' + i + '" data-i="' + i + '" value="' + esc(x.nombre) + '" maxlength="120" placeholder="Nombre">' +
-            (conColor ? '<label class="sr" for="ls-c' + i + '">Color</label><select class="form-select ls-sel" id="ls-c' + i + '" data-color="' + i + '">' + opcionesColor(x.color) + '</select>' : '') +
-            (activa === 'modalidades' ? '<label class="sr" for="ls-i' + i + '">Ícono</label><select class="form-select ls-sel" id="ls-i' + i + '" data-icono="' + i + '">' + opcionesIcono(x.icono) + '</select>' : '') +
-            (activa === 'lineas' ? '<label class="check ls-metas"><input type="checkbox" data-metas="' + i + '"' + (x.metas ? ' checked' : '') + '> Cuenta en metas</label>' : '') +
-            '<span class="ls-usos">' + (n ? n + (n === 1 ? ' uso' : ' usos') : 'Sin uso') + '</span>' +
-            '<span class="ls-acc">' +
-              '<button class="btn-ico" type="button" data-subir="' + i + '" aria-label="Subir ' + esc(x.nombre) + '"' + (i === 0 ? ' disabled' : '') + '><i class="ti ti-chevron-up" aria-hidden="true"></i></button>' +
-              '<button class="btn-ico" type="button" data-bajar="' + i + '" aria-label="Bajar ' + esc(x.nombre) + '"' + (i === lista.length - 1 ? ' disabled' : '') + '><i class="ti ti-chevron-down" aria-hidden="true"></i></button>' +
-              '<button class="btn-ico rojo" type="button" data-borrar="' + i + '" aria-label="Borrar ' + esc(x.nombre) + '"' + (n ? ' disabled title="La usan ' + n + ' actividades. Cámbiales el valor antes de borrarla."' : ' title="Borrar"') + '><i class="ti ti-trash" aria-hidden="true"></i></button>' +
-            '</span></div>';
-        }).join('') + '</div>' +
-        '<button class="btn btn-line btn-sm" type="button" id="btnAgregarLs"><i class="ti ti-plus" aria-hidden="true"></i> Agregar</button>';
-    }
-    var m = C.modal({
-      titulo: 'Listas', ancho: true,
-      html: '<div class="seg ls-tabs" role="tablist" aria-label="Lista que editas">' + SECCIONES.map(function (s) {
-        return '<button type="button" role="tab" data-sec="' + s[0] + '" class="' + (s[0] === activa ? 'on' : '') + '" aria-selected="' + (s[0] === activa) + '">' + s[1] + '</button>';
-      }).join('') + '</div><div id="lsCuerpo"></div>',
-      pie: '<button class="btn btn-line" type="button" data-cerrar>Cancelar</button><button class="btn btn-primary" type="button" data-guardar>Guardar listas</button>'
-    });
-    function repintar() { m.$('#lsCuerpo').innerHTML = htmlSeccion(); }
-    repintar();
-    m.$$('[data-sec]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        activa = b.getAttribute('data-sec');
-        m.$$('[data-sec]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
-        repintar();
-      });
-    });
-    var cuerpo = m.$('#lsCuerpo');
-    cuerpo.addEventListener('input', function (e) {
-      var t = e.target;
-      if (t.hasAttribute('data-i')) W[activa][+t.getAttribute('data-i')].nombre = t.value;
-    });
-    cuerpo.addEventListener('change', function (e) {
-      var t = e.target, lista = W[activa];
-      if (t.hasAttribute('data-color')) { lista[+t.getAttribute('data-color')].color = t.value; repintar(); }
-      if (t.hasAttribute('data-icono')) { lista[+t.getAttribute('data-icono')].icono = t.value; repintar(); }
-      if (t.hasAttribute('data-metas')) lista[+t.getAttribute('data-metas')].metas = t.checked;
-    });
-    cuerpo.addEventListener('click', function (e) {
-      var b = e.target.closest('button');
-      if (!b || b.disabled) return;
-      var lista = W[activa], i;
-      if (b.hasAttribute('data-subir')) { i = +b.getAttribute('data-subir'); lista.splice(i - 1, 0, lista.splice(i, 1)[0]); repintar(); }
-      else if (b.hasAttribute('data-bajar')) { i = +b.getAttribute('data-bajar'); lista.splice(i + 1, 0, lista.splice(i, 1)[0]); repintar(); }
-      else if (b.hasAttribute('data-borrar')) { lista.splice(+b.getAttribute('data-borrar'), 1); repintar(); }
-      else if (b.id === 'btnAgregarLs') {
-        lista.push(activa === 'lineas' ? { nombre: '', color: 'gris', metas: false, _orig: null }
-          : activa === 'modalidades' ? { nombre: '', icono: 'point', _orig: null }
-          : activa === 'estados' ? { nombre: '', color: 'gris', _orig: null } : { nombre: '', _orig: null });
-        repintar();
-        var ins = m.$$('.ls-nombre');
-        ins[ins.length - 1].focus();
-      }
-    });
-    m.$('[data-cerrar]').addEventListener('click', function () { m.cerrar(); });
-    m.$('[data-guardar]').addEventListener('click', function () {
-      // Validar: nombres no vacíos ni repetidos, y que lo usado no desaparezca
-      for (var s = 0; s < SECCIONES.length; s++) {
-        var k = SECCIONES[s][0], vistos = {}, lista = W[k];
-        lista = W[k] = lista.filter(function (x) { return x.nombre.trim() || x._orig; });
-        for (var i = 0; i < lista.length; i++) {
-          var n = lista[i].nombre.replace(/\s+/g, ' ').trim();
-          lista[i].nombre = n;
-          if (!n) { C.toast('En ' + SECCIONES[s][1] + ' hay un nombre vacío. Escríbelo o bórralo.', 'error'); return; }
-          if (vistos[C.normal(n)]) { C.toast('En ' + SECCIONES[s][1] + ' se repite "' + n + '". Usa nombres distintos.', 'error'); return; }
-          vistos[C.normal(n)] = 1;
-        }
-        if (k !== 'tipos' && k !== 'costos' && k !== 'areas' && !lista.length) { C.toast('Debe quedar al menos una opción en ' + SECCIONES[s][1] + '.', 'error'); return; }
-      }
-      var cambios = [];
-      SECCIONES.forEach(function (sec) {
-        W[sec[0]].forEach(function (x) { if (x._orig && x._orig !== x.nombre) cambios.push([sec[0], x._orig, x.nombre]); });
-      });
-      m.cerrar(true);
-      var hubo = cambiar('Cambia las listas', function (d) {
-        cambios.forEach(function (c) {
-          var campo = CAMPO_LISTA[c[0]];
-          d.actividades.forEach(function (a) { if (a[campo] === c[1]) a[campo] = c[2]; });
-          if (c[0] === 'tipos') d.metas.financiamiento.forEach(function (f) { if (f.tipo === c[1]) f.tipo = c[2]; });
-          if (c[0] === 'lineas' && S.filtros.lineas[c[1]]) { delete S.filtros.lineas[c[1]]; S.filtros.lineas[c[2]] = true; }
-          if (c[0] === 'modalidades' && S.filtros.modalidades[c[1]]) { delete S.filtros.modalidades[c[1]]; S.filtros.modalidades[c[2]] = true; }
-        });
-        SECCIONES.forEach(function (sec) {
-          var k = sec[0];
-          d.listas[k] = W[k].map(function (x) {
-            if (k === 'lineas') return { nombre: x.nombre, color: x.color, metas: !!x.metas };
-            if (k === 'modalidades') return { nombre: x.nombre, icono: x.icono };
-            if (k === 'estados') return { nombre: x.nombre, color: x.color };
-            return x.nombre;
-          });
-        });
-      });
-      if (hubo) C.toast('Listas guardadas.', 'ok', DESHACER);
-    });
   }
 
   // ── Historial de versiones ───────────────────────────────────────────
@@ -991,7 +957,7 @@
   }
 
   // ── Excel ────────────────────────────────────────────────────────────
-  var CABECERA = ['N.°', 'Trimestre', 'Mes', 'Fecha', 'Día', 'Línea del planning', 'Modalidad', 'Tipo de actividad', 'Actividad específica',
+  var CABECERA = ['N.°', 'Trimestre', 'Mes', 'Fecha', 'Fecha fin', 'Día', 'Línea del planning', 'Modalidad', 'Tipo de actividad', 'Actividad específica',
     'Público objetivo', 'Lugar o sede', 'Costo', 'Estado', 'Área', 'Persona', 'Notas', 'Cuándo (no borrar)'];
   var cargaExcel = null;
   function cargarExcel() {
@@ -1010,6 +976,7 @@
   }
   function codigoCuando(c) {
     if (c.tipo === 'dia') return 'dia:' + c.fecha;
+    if (c.tipo === 'fechas') return 'fechas:' + c.desde + '/' + c.hasta;
     if (c.tipo === 'mes') return 'mes:' + c.mes;
     if (c.tipo === 'q') return 'q:' + c.q;
     return 'rango:' + c.desde + '-' + c.hasta;
@@ -1024,21 +991,25 @@
     C.toast('Preparando el Excel…');
     cargarExcel().then(function (X) {
       var d = S.datos, filas = [CABECERA];
+      function fechaExcel(s) { var f = C.leerIso(s); return new Date(f.a, f.m - 1, f.d); }
       C.ordenar(d.actividades).forEach(function (a, i) {
-        var c = a.cuando, f = c.tipo === 'dia' ? C.leerIso(c.fecha) : null;
-        filas.push([i + 1, C.textoQ(c), C.textoMes(c), f ? new Date(f.a, f.m - 1, f.d) : C.fechaTabla(c), C.textoDiaSemana(c),
+        var c = a.cuando;
+        var ini = c.tipo === 'dia' ? fechaExcel(c.fecha) : c.tipo === 'fechas' ? fechaExcel(c.desde) : C.fechaTabla(c);
+        var fin = c.tipo === 'fechas' ? fechaExcel(c.hasta) : '';
+        filas.push([i + 1, C.textoQ(c), C.textoMes(c), ini, fin, C.textoDiaSemana(c),
           a.linea, a.modalidad, a.tipo, a.titulo, a.publico, a.lugar, a.costo, a.estado, a.area, a.persona, a.notas, codigoCuando(c)]);
       });
       var hoja = X.utils.aoa_to_sheet(filas, { cellDates: true, dateNF: 'dd/mm/yyyy' });
-      hoja['!cols'] = [5, 10, 12, 12, 11, 20, 12, 24, 38, 30, 28, 10, 16, 24, 18, 50, 16].map(function (w) { return { wch: w }; });
+      hoja['!cols'] = [5, 10, 12, 12, 12, 11, 20, 12, 24, 38, 30, 28, 10, 16, 24, 18, 50, 16].map(function (w) { return { wch: w }; });
       var L = d.listas, largo = Math.max(L.lineas.length, L.modalidades.length, L.tipos.length, L.estados.length, L.costos.length, L.areas.length);
-      var listas = [['Línea del planning', 'Modalidad', 'Tipo de actividad', 'Estado', 'Costo', 'Área']];
+      var listas = [['Línea del planning', 'Modalidad', 'Tipo de actividad', 'Línea del tipo', 'Estado', 'Costo', 'Área']];
       for (var i = 0; i < largo; i++) {
-        listas.push([L.lineas[i] ? L.lineas[i].nombre : '', L.modalidades[i] ? L.modalidades[i].nombre : '', L.tipos[i] || '',
+        listas.push([L.lineas[i] ? L.lineas[i].nombre : '', L.modalidades[i] ? L.modalidades[i].nombre : '',
+          L.tipos[i] ? L.tipos[i].nombre : '', L.tipos[i] ? L.tipos[i].linea : '',
           L.estados[i] ? L.estados[i].nombre : '', L.costos[i] || '', L.areas[i] || '']);
       }
       var hojaL = X.utils.aoa_to_sheet(listas);
-      hojaL['!cols'] = [22, 14, 28, 28, 12, 28].map(function (w) { return { wch: w }; });
+      hojaL['!cols'] = [22, 14, 28, 22, 28, 12, 28].map(function (w) { return { wch: w }; });
       var libro = X.utils.book_new();
       X.utils.book_append_sheet(libro, hoja, 'Actividades ' + d.anio);
       X.utils.book_append_sheet(libro, hojaL, 'Listas');
@@ -1059,7 +1030,8 @@
     persona: ['persona', 'responsable', 'persona responsable'],
     notas: ['notas', 'nota'],
     codigo: ['cuando (no borrar)', 'cuando'],
-    fecha: ['fecha', 'periodo o fecha'],
+    fecha: ['fecha', 'periodo o fecha', 'fecha inicio', 'fecha de inicio', 'desde'],
+    fin: ['fecha fin', 'fecha final', 'fecha de fin', 'hasta'],
     mes: ['mes'],
     trimestre: ['trimestre']
   };
@@ -1079,6 +1051,14 @@
     });
     function v(fila, k) { return col[k] === undefined ? '' : fila[col[k]]; }
     function t(fila, k) { var x = v(fila, k); return x instanceof Date ? '' : String(x == null ? '' : x).trim(); }
+    // Una celda de fecha puede venir como fecha, como número de Excel o como texto dd/mm/aaaa
+    function fechaDe(fila, k) {
+      var f = v(fila, k), fs = t(fila, k), y;
+      if (f instanceof Date && !isNaN(f)) return C.iso(f.getFullYear(), f.getMonth() + 1, f.getDate());
+      if (typeof f === 'number' && f > 20000 && X.SSF) { var pd = X.SSF.parse_date_code(f); return pd ? C.iso(pd.y, pd.m, pd.d) : null; }
+      if ((y = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(fs))) return C.iso(+y[3], +y[2], +y[1]);
+      return null;
+    }
     var acts = [];
     for (var i = cab + 1; i < filas.length; i++) {
       var fila = filas[i], titulo = t(fila, 'titulo'), tipo = t(fila, 'tipo');
@@ -1086,14 +1066,14 @@
       if (!t(fila, 'linea') && !t(fila, 'modalidad')) continue;
       var cuando = null, cod = C.normal(t(fila, 'codigo')), x;
       if ((x = /^dia:(\d{4}-\d{2}-\d{2})$/.exec(cod))) cuando = { tipo: 'dia', fecha: x[1] };
+      else if ((x = /^fechas:(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/.exec(cod))) cuando = { tipo: 'fechas', desde: x[1], hasta: x[2] };
       else if ((x = /^mes:(\d{1,2})$/.exec(cod))) cuando = { tipo: 'mes', mes: +x[1] };
       else if ((x = /^q:([1-4])$/.exec(cod))) cuando = { tipo: 'q', q: +x[1] };
       else if ((x = /^rango:(\d{1,2})-(\d{1,2})$/.exec(cod))) cuando = { tipo: 'rango', desde: +x[1], hasta: +x[2] };
       if (!cuando) {
-        var f = v(fila, 'fecha'), fs = t(fila, 'fecha');
-        if (f instanceof Date && !isNaN(f)) cuando = { tipo: 'dia', fecha: C.iso(f.getFullYear(), f.getMonth() + 1, f.getDate()) };
-        else if (typeof f === 'number' && f > 20000 && X.SSF) { var pd = X.SSF.parse_date_code(f); if (pd) cuando = { tipo: 'dia', fecha: C.iso(pd.y, pd.m, pd.d) }; }
-        else if ((x = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(fs))) cuando = { tipo: 'dia', fecha: C.iso(+x[3], +x[2], +x[1]) };
+        var ini = fechaDe(fila, 'fecha'), fin = fechaDe(fila, 'fin');
+        if (ini && fin && fin !== ini) cuando = { tipo: 'fechas', desde: ini, hasta: fin };
+        else if (ini) cuando = { tipo: 'dia', fecha: ini };
       }
       if (!cuando) {
         var texto = C.normal(t(fila, 'mes') + ' ' + t(fila, 'fecha'));
@@ -1176,22 +1156,6 @@
     });
   }
 
-  // ── Menú "Más" ───────────────────────────────────────────────────────
-  function abrirMenu(abrir) {
-    var menu = $('#menuMas'), btn = $('#btnMas');
-    menu.hidden = !abrir;
-    btn.setAttribute('aria-expanded', abrir);
-    if (abrir) { var p = $$('#menuMas button:not([hidden])')[0]; if (p) p.focus(); }
-  }
-  function accionMenu(accion) {
-    abrirMenu(false);
-    if (accion === 'historial') abrirHistorial();
-    else if (accion === 'metas') abrirMetas();
-    else if (accion === 'listas') abrirListas();
-    else if (accion === 'exportar') exportarExcel();
-    else if (accion === 'importar') $('#inputExcel').click();
-  }
-
   // ── Eventos ──────────────────────────────────────────────────────────
   function enlazarApp() {
     $('#btnSalir').addEventListener('click', salir);
@@ -1203,17 +1167,27 @@
     $('#btnDeshacer').addEventListener('click', deshacer);
     $('#btnRehacer').addEventListener('click', rehacer);
 
-    function cambiarPestana(p) {
+    function cambiarPestana(p, conFoco) {
+      if (PESTANAS.indexOf(p) < 0) return;
       S.pestana = p;
       guardarPreferencias();
       pintar();
-      $(p === 'visual' ? '#tabVisual' : '#tabTabla').focus();
+      if (conFoco) $('[data-tab="' + p + '"]').focus();
     }
-    $('#tabVisual').addEventListener('click', function () { cambiarPestana('visual'); });
-    $('#tabTabla').addEventListener('click', function () { cambiarPestana('tabla'); });
-    $('.crm-tabs').addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); cambiarPestana(S.pestana === 'visual' ? 'tabla' : 'visual'); }
+    $('.crm-tabs').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tab]');
+      if (b) cambiarPestana(b.getAttribute('data-tab'), true);
     });
+    $('.crm-tabs').addEventListener('keydown', function (e) {
+      var i = PESTANAS.indexOf(S.pestana), n = PESTANAS.length;
+      if (e.key === 'ArrowRight') { e.preventDefault(); cambiarPestana(PESTANAS[(i + 1) % n], true); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); cambiarPestana(PESTANAS[(i - 1 + n) % n], true); }
+      else if (e.key === 'Home') { e.preventDefault(); cambiarPestana(PESTANAS[0], true); }
+      else if (e.key === 'End') { e.preventDefault(); cambiarPestana(PESTANAS[n - 1], true); }
+    });
+    $('#btnHistorial').addEventListener('click', function () { if (S.datos) abrirHistorial(); });
+    $('#btnExportar').addEventListener('click', exportarExcel);
+    $('#btnImportar').addEventListener('click', function () { if (S.puedeEditar) $('#inputExcel').click(); });
 
     var tBuscar = null;
     $('#fBuscar').addEventListener('input', function () {
@@ -1222,20 +1196,23 @@
       tBuscar = setTimeout(function () { S.filtros.texto = v; pintar(); }, 200);
     });
     $('#fEstado').addEventListener('change', function () { S.filtros.estado = this.value; pintar(); });
-    $('#btnLimpiar').addEventListener('click', function () {
-      S.filtros = { texto: '', lineas: {}, modalidades: {}, estado: '' };
-      $('#fBuscar').value = '';
-      pintar();
-    });
+    $('#fModalidad').addEventListener('change', function () { S.filtros.modalidad = this.value; pintar(); });
     $('#leyenda').addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b) return;
-      var l = b.getAttribute('data-filtro-linea'), mo = b.getAttribute('data-filtro-mod');
+      if (b.hasAttribute('data-limpiar')) {
+        S.filtros = { texto: '', lineas: {}, modalidad: '', estado: '' };
+        $('#fBuscar').value = '';
+        pintar();
+        var p = $('[data-filtro-linea]');
+        if (p) p.focus({ preventScroll: true });
+        return;
+      }
+      var l = b.getAttribute('data-filtro-linea');
       if (l !== null) alternarFiltro(S.filtros.lineas, l, S.datos.listas.lineas);
-      if (mo !== null) alternarFiltro(S.filtros.modalidades, mo, S.datos.listas.modalidades);
       pintar();
     });
-    // Leyenda: el primer toque deja ver solo esa opción; los siguientes suman o quitan opciones.
+    // Filtro por línea: el primer toque deja ver solo esa opción; los siguientes suman o quitan opciones.
     // Si quedan todas o ninguna, se vuelve a ver todo. "ocultas" guarda las que no se muestran.
     function alternarFiltro(ocultas, nombre, lista) {
       var todos = lista.map(function (x) { return x.nombre; });
@@ -1295,18 +1272,7 @@
       if (destino) setTimeout(function () { var el = $(destino); if (el) el.focus(); }, 10);
     });
 
-    $('#btnMas').addEventListener('click', function (e) { e.stopPropagation(); abrirMenu($('#menuMas').hidden); });
-    $('#menuMas').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-accion]');
-      if (b) accionMenu(b.getAttribute('data-accion'));
-    });
-    $('#menuMas').addEventListener('keydown', function (e) {
-      var items = $$('#menuMas button:not([hidden])'), i = items.indexOf(document.activeElement);
-      if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
-      else if (e.key === 'Escape') { abrirMenu(false); $('#btnMas').focus(); }
-    });
-    document.addEventListener('click', function (e) { if (!$('#menuMas').hidden && !e.target.closest('.menu-wrap')) abrirMenu(false); });
+    C.parametros.enlazar($('#paramCont'));
 
     $('#inputExcel').addEventListener('change', function () {
       var f = this.files && this.files[0];
@@ -1342,11 +1308,15 @@
     });
   }
 
-  // Para las vistas
+  // Para las vistas, el resumen y los parámetros
   C.app = {
     puedeEditar: function () { return S.puedeEditar; },
     buscar: buscar,
-    soltar: soltar
+    soltar: soltar,
+    cambiar: cambiar,
+    pintar: pintar,
+    guardarPreferencias: guardarPreferencias,
+    DESHACER: DESHACER
   };
 
   // ── Inicio ───────────────────────────────────────────────────────────

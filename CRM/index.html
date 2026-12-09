@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.24.0/dist/tabler-icons.min.css">
 <link rel="stylesheet" href="../css/asesorias.css?v=5">
 <link rel="stylesheet" href="../css/panel.css?v=5">
-<link rel="stylesheet" href="css/planificacion.css?v=1">
+<link rel="stylesheet" href="css/planificacion.css?v=2">
 </head>
 <body class="panel crm">
 
@@ -68,64 +68,68 @@
 
   <main class="crm-main" id="contenido">
     <div class="crm-cab">
-      <h1 class="p-h1">Planificación Rumbo <span id="tAnio">2027</span></h1>
-      <p class="p-sub">Mueve las actividades entre meses y trimestres. El tablero y la tabla muestran lo mismo y se actualizan juntos.</p>
+      <div class="crm-cab-t">
+        <h1 class="p-h1">Planificación Rumbo <span id="tAnio">2027</span></h1>
+        <p class="p-sub">Organiza el año por meses y trimestres. El resumen, el tablero y la tabla muestran lo mismo y se actualizan juntos.</p>
+      </div>
+      <div class="crm-cab-acc" id="cabAcc" hidden>
+        <button class="btn btn-line btn-sm" type="button" id="btnHistorial"><i class="ti ti-history" aria-hidden="true"></i> Historial</button>
+        <button class="btn btn-line btn-sm" type="button" id="btnExportar"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Exportar</button>
+        <button class="btn btn-line btn-sm" type="button" id="btnImportar"><i class="ti ti-file-upload" aria-hidden="true"></i> Importar</button>
+      </div>
     </div>
-    <div id="avisoLectura" class="alert alert-b mb" hidden><i class="ti ti-eye" aria-hidden="true"></i><div>Solo puedes ver. Tu clave no permite guardar cambios.</div></div>
+    <div id="avisoLectura" class="alert alert-b mb" hidden><i class="ti ti-eye" aria-hidden="true"></i><div id="avisoLecturaTxt">Solo puedes ver. Tu clave no permite guardar cambios.</div></div>
 
     <div id="vacio" hidden></div>
 
     <div id="zonaPlan" hidden>
-      <div class="crm-tabs" role="tablist" aria-label="Formas de ver la planificación">
-        <button type="button" role="tab" class="tab-btn on" id="tabVisual" aria-controls="panelVisual" aria-selected="true"><i class="ti ti-layout-kanban" aria-hidden="true"></i> Vista visual</button>
-        <button type="button" role="tab" class="tab-btn" id="tabTabla" aria-controls="panelTabla" aria-selected="false" tabindex="-1"><i class="ti ti-table" aria-hidden="true"></i> Tabla</button>
+      <div class="crm-tabs" role="tablist" aria-label="Secciones de la planificación">
+        <button type="button" role="tab" class="tab-btn" id="tab-resumen" data-tab="resumen" aria-controls="panel-resumen"><i class="ti ti-chart-bar" aria-hidden="true"></i> Resumen</button>
+        <button type="button" role="tab" class="tab-btn" id="tab-visual" data-tab="visual" aria-controls="panel-visual"><i class="ti ti-layout-kanban" aria-hidden="true"></i> <span class="solo-ancho">Vista visual</span><span class="solo-angosto">Visual</span></button>
+        <button type="button" role="tab" class="tab-btn" id="tab-tabla" data-tab="tabla" aria-controls="panel-tabla"><i class="ti ti-table" aria-hidden="true"></i> Tabla</button>
+        <button type="button" role="tab" class="tab-btn" id="tab-parametros" data-tab="parametros" aria-controls="panel-parametros"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> Parámetros</button>
       </div>
 
-      <div class="crm-barra">
+      <div class="crm-barra" id="barra">
         <div class="crm-barra-acc">
           <button class="btn btn-primary btn-sm" type="button" id="btnNueva"><i class="ti ti-plus" aria-hidden="true"></i> Nueva actividad</button>
           <button class="btn btn-line btn-sm btn-cuad" type="button" id="btnDeshacer" aria-label="Deshacer"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
           <button class="btn btn-line btn-sm btn-cuad" type="button" id="btnRehacer" aria-label="Rehacer"><i class="ti ti-arrow-forward-up" aria-hidden="true"></i></button>
         </div>
-        <div class="crm-barra-fil">
+        <div class="crm-barra-fil" id="barraFil">
           <label class="sr" for="fBuscar">Buscar actividades</label>
           <input class="form-input" type="search" id="fBuscar" placeholder="Buscar actividad, lugar o persona" autocomplete="off">
+          <label class="sr" for="fModalidad">Filtrar por modalidad</label>
+          <select class="form-select" id="fModalidad"></select>
           <label class="sr" for="fEstado">Filtrar por estado</label>
           <select class="form-select" id="fEstado"></select>
-          <div class="menu-wrap">
-            <button class="btn btn-line btn-sm" type="button" id="btnMas" aria-haspopup="true" aria-expanded="false" aria-controls="menuMas"><i class="ti ti-dots" aria-hidden="true"></i> Más</button>
-            <div class="menu" id="menuMas" role="menu" hidden>
-              <button type="button" role="menuitem" data-accion="historial"><i class="ti ti-history" aria-hidden="true"></i> Historial de versiones</button>
-              <button type="button" role="menuitem" data-accion="metas" data-editor><i class="ti ti-target" aria-hidden="true"></i> Metas</button>
-              <button type="button" role="menuitem" data-accion="listas" data-editor><i class="ti ti-list-details" aria-hidden="true"></i> Listas</button>
-              <button type="button" role="menuitem" data-accion="exportar"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Exportar a Excel</button>
-              <button type="button" role="menuitem" data-accion="importar" data-editor><i class="ti ti-file-upload" aria-hidden="true"></i> Importar desde Excel</button>
-            </div>
-          </div>
         </div>
-      </div>
-
-      <div class="crm-filtro-info" id="filtroInfo" hidden>
-        <span id="contador"></span>
-        <button class="link-btn en-linea" type="button" id="btnLimpiar">Quitar filtros</button>
       </div>
       <div class="crm-leyenda" id="leyenda"></div>
 
-      <section id="panelVisual" role="tabpanel" aria-labelledby="tabVisual">
-        <div id="resumen"></div>
+      <section id="panel-resumen" role="tabpanel" aria-labelledby="tab-resumen" hidden>
+        <div id="resumenCont"></div>
+      </section>
+
+      <section id="panel-visual" role="tabpanel" aria-labelledby="tab-visual" hidden>
         <div class="crm-vista-cab">
           <div class="seg" id="segVista" role="group" aria-label="Tipo de vista">
             <button type="button" data-v="tablero" class="on">Tablero por Q</button>
             <button type="button" data-v="linea">Línea de tiempo</button>
           </div>
+          <div class="crm-simbolos" id="simbolos"></div>
           <div class="seg" id="segQ" role="group"></div>
         </div>
         <div id="vistaCont"></div>
       </section>
 
-      <section id="panelTabla" role="tabpanel" aria-labelledby="tabTabla" hidden>
+      <section id="panel-tabla" role="tabpanel" aria-labelledby="tab-tabla" hidden>
         <p class="ayuda-tabla" id="ayudaTabla"></p>
         <div id="tablaCont"></div>
+      </section>
+
+      <section id="panel-parametros" role="tabpanel" aria-labelledby="tab-parametros" hidden>
+        <div id="paramCont"></div>
       </section>
     </div>
 
@@ -133,9 +137,11 @@
   </main>
 </div>
 
-<script src="js/plan-base.js?v=1"></script>
-<script src="js/plan-guardado.js?v=1"></script>
-<script src="js/plan-vistas.js?v=1"></script>
-<script src="js/plan-app.js?v=1"></script>
+<script src="js/plan-base.js?v=2"></script>
+<script src="js/plan-guardado.js?v=2"></script>
+<script src="js/plan-vistas.js?v=2"></script>
+<script src="js/plan-resumen.js?v=2"></script>
+<script src="js/plan-parametros.js?v=2"></script>
+<script src="js/plan-app.js?v=2"></script>
 </body>
 </html>

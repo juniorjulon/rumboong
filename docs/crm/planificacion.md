@@ -55,14 +55,23 @@ Ojo: una clave clásica con `public_repo` también puede escribir en tus otros r
 
 ## 3. Cómo se usa
 
-### Dos pestañas que muestran lo mismo
+### Cuatro pestañas que muestran lo mismo
 
+- **Resumen:** cómo va el año, en una sola pantalla:
+  - cifras del año (actividades, presenciales, virtuales, metas cumplidas y cuántas aún no tienen día exacto);
+  - metas por trimestre, con una barra de avance;
+  - actividades por mes, separadas en presencial, virtual y otra modalidad (toca **Ver los números en una tabla** para verlas en cifras);
+  - actividades por línea y por estado;
+  - una tabla por tipo de actividad, agrupada por línea, con su meta del año.
+
+  El resumen no usa filtros ni cuenta las actividades canceladas.
 - **Vista visual** tiene dos formas, con el selector **Tablero por Q** o **Línea de tiempo**:
-  - **Tablero por Q:** cuatro columnas (Q1 a Q4). Cada una tiene sus 3 meses, una franja **Varios meses** y **Sin mes en Qn** para lo que aún no tiene mes.
+  - **Tablero por Q:** cuatro columnas (Q1 a Q4), cada una con sus 3 meses y **Sin mes en Qn** para lo que aún no tiene mes. Lo que dura varios meses aparece **en cada mes** que toca. Arriba de cada Q se ve cómo va su meta de presenciales y virtuales.
   - **Línea de tiempo:** una fila por línea del planning y 12 columnas de meses. Lo que dura varios meses se ve como una barra larga. Puedes ver el año completo o un solo Q.
 - **Tabla:** todas las columnas del Excel original más **Lugar o sede**, y Responsable separado en **Área** y **Persona**. Se escribe directo en las celdas.
+- **Parámetros:** tipos de actividad, metas y listas (ver más abajo).
 
-Lo que cambias en una pestaña se ve al instante en la otra.
+Lo que cambias en una pestaña se ve al instante en las demás.
 
 ### Cómo se lee una tarjeta
 
@@ -70,35 +79,79 @@ Lo que cambias en una pestaña se ve al instante en la otra.
 - **Ícono:** la modalidad (Presencial, Virtual o No aplica).
 - **Borde punteado:** fecha por definir (solo mes o solo Q).
 - **Rayas suaves:** dura varios meses.
-- **Triángulo de aviso:** cae en feriado o en fin de semana largo (feriados de Perú 2027).
+- **Triángulo de aviso:** cae en feriado o en fin de semana largo (feriados de Perú 2027). En un rango de hasta dos semanas, avisa si incluye un feriado.
 - **Banderita con número** junto al mes: cuántos feriados tiene ese mes. Pasa el mouse para verlos.
+
+La línea **Símbolos**, sobre el tablero, recuerda qué significa cada uno.
+
+### Cuándo es cada actividad
+
+En la ficha (y en la celda **Fecha** de la tabla) eliges una de estas opciones:
+
+| Opción | Para qué |
+|---|---|
+| **Un día** | Una fecha exacta. |
+| **Varios días** | Un rango de fechas, **Desde** y **Hasta**. Si cruza de un mes a otro (por ejemplo, del 28 de febrero al 2 de marzo), aparece en los dos meses del tablero. |
+| **Solo mes** | Ya sabes el mes, pero no el día. |
+| **Varios meses** | Algo que dura meses y no tiene días, como una venta de marzo a mayo. |
+| **Solo Q** | Ya sabes el trimestre, pero no el mes. |
 
 ### Mover actividades
 
 | Dónde | Cómo |
 |---|---|
-| Tablero, en computadora | Arrastra la tarjeta a otro mes, a "Sin mes" o a otra posición. |
-| Línea de tiempo, en computadora | Arrastra la tarjeta a otro mes o a otra fila (cambia también la línea del planning). |
-| Celular y tablet | Toca el botón de flechas de la tarjeta (**Mover a…**) y elige el mes. |
+| Tablero, en computadora | Arrastra la tarjeta a otro mes, a "Sin mes" o a otra posición. Si dura varios meses, se corre según el mes desde el que la agarras: si la tomas en abril y la sueltas en junio, se corre dos meses. |
+| Línea de tiempo, en computadora | Arrastra la tarjeta a otro mes o a otra fila. Cambia de línea solo si su tipo también existe en esa línea; si no, se queda en su línea y la página te explica por qué. |
+| Celular y tablet | Toca el botón de flechas de la tarjeta (**Mover a…**) y elige el mes. Si dura varios meses, eliges el mes en que empieza. |
 | Tabla | Cambia **Trimestre** o **Mes**, o arrastra la fila desde su asa (los seis puntitos) hasta otra fila. |
-| Ficha | En **Cuándo** eliges día exacto, solo mes, solo Q o varios meses. |
+| Ficha | En **Cuándo** eliges cualquiera de las cinco opciones. |
 
-**Regla al mover:** si tenía día exacto, se mantiene el número de día (20 de marzo pasa al 20 de mayo). Si el mes no tiene ese día, queda el último día del mes. Si el nuevo día cae domingo, feriado o fin de semana largo, la página te avisa.
+**Reglas al mover:**
+
+- Un día: se mantiene el número de día (20 de marzo pasa al 20 de mayo). Si el mes no tiene ese día, queda el último día del mes.
+- Varios días: se mueve el inicio y se conserva cuánto dura. Si ya no entra antes del 31 de diciembre, termina ese día.
+- Si el nuevo día cae domingo, feriado o fin de semana largo, la página te avisa.
+
+### Tipo de actividad y línea
+
+Cada tipo de actividad pertenece a una línea del planning: por ejemplo, **Rifa** es de **Financiamiento**. Por eso:
+
+- Al elegir el tipo en una actividad (ficha o tabla), la línea se pone sola y queda fija.
+- Si eliges **Sin tipo**, eliges la línea a mano.
+- En la ficha, **Crear un tipo nuevo** lo agrega sin salir de la ficha.
+- Un mismo nombre puede estar en dos líneas (por ejemplo, "Rumbo hacia tu futuro" en Charlas en colegios y en Gran evento).
+
+### Parámetros
+
+Cada cambio se guarda al momento y se puede deshacer. Si escribes algo y te arrepientes antes de salir del campo, `Esc` lo devuelve.
+
+- **Tipos de actividad:** agregas un tipo eligiendo su línea, le cambias el nombre o la línea, lo subes o bajas, o lo borras.
+  - Si cambias el nombre o la línea de un tipo, cambian todas sus actividades.
+  - No se puede repetir un tipo en la misma línea.
+  - Si un tipo se usa, antes de borrarlo eliges qué tipo les pones a sus actividades.
+- **Metas:**
+  - Presenciales y virtuales por trimestre (cuentan solo las líneas marcadas **Cuenta en metas**). Cada actividad suma una vez, en el Q en que empieza.
+  - Metas del año por tipo de actividad (por ejemplo, 3 rifas). Al lado de cada meta ves cuántas hay hoy.
+- **Listas:** líneas (con su color y si cuentan en metas), modalidades (con su ícono), estados (con su color), costos y áreas.
+  - Si cambias un nombre, cambia en todas las actividades.
+  - Si algo se usa, antes de borrarlo eliges a qué pasa.
+  - Las metas cuentan las modalidades cuyo nombre empieza con "Presencial" o "Virtual", y no cuentan los estados que empiezan con "Cancelada".
+
+En pantallas muy angostas (menos de 380 px) solo se ve el botón de borrar. Para cambiar el orden, usa una pantalla más grande.
 
 ### Lo demás
 
 - **Nueva actividad:** botón azul, o el **+** de cada mes (ya queda en ese mes).
 - **Ficha:** toca una tarjeta o el lápiz de la tabla. Desde ahí puedes **Duplicar** o **Eliminar**.
 - **Deshacer y rehacer:** las flechas junto a "Nueva actividad", o `Ctrl + Z` y `Ctrl + Y`. También el botón **Deshacer** de cada aviso.
-- **Filtros:**
-  - En la leyenda, el primer toque en una línea o modalidad deja ver **solo esa**. Los siguientes toques suman o quitan otras. Si quitas todas, vuelve a verse todo.
-  - Arriba también puedes buscar por texto y filtrar por estado.
-  - **Quitar filtros** limpia todo.
-- **Metas por Q:** cada Q cuenta presenciales y virtuales contra la meta (2 y 2). Solo cuentan las líneas marcadas "Cuenta en metas" en **Listas**. Debajo está el contador de financiamiento del año. Se cambian en **Más**, **Metas**.
-- **Listas:** en **Más**, **Listas** cambias líneas (y su color), modalidades (y su ícono), tipos, estados, costos y áreas. Si cambias un nombre, se cambia en todas las actividades. No se puede borrar algo que todavía se usa.
-- **Excel:**
-  - **Más**, **Exportar a Excel** baja todo, con una hoja de actividades y otra de listas.
-  - **Importar desde Excel** acepta ese mismo archivo o el formato del Excel original del equipo, y te deja agregar o reemplazar. No borres la columna "Cuándo (no borrar)": ahí va la fecha en un formato que la página entiende.
+- **Filtros** (en Vista visual y Tabla):
+  - En la fila **Líneas**, el primer toque deja ver **solo esa** línea. Los siguientes toques suman o quitan otras. Si quitas todas, vuelve a verse todo.
+  - Junto al buscador puedes filtrar por modalidad y por estado.
+  - **Quitar filtros** (aparece al filtrar, con cuántas actividades se ven) limpia todo.
+- **Botones de arriba a la derecha:**
+  - **Historial:** versiones guardadas (sección 4).
+  - **Exportar:** baja todo en Excel, con una hoja de actividades y otra de listas. Los rangos van en las columnas **Fecha** y **Fecha fin**.
+  - **Importar:** acepta ese mismo archivo o el formato del Excel original del equipo, y te deja agregar o reemplazar. No borres la columna "Cuándo (no borrar)": ahí va la fecha en un formato que la página entiende.
 
 ## 4. Cómo se guarda
 
@@ -111,7 +164,7 @@ Lo que cambias en una pestaña se ve al instante en la otra.
     - **Bajar los míos en Excel:** guarda una copia de lo tuyo.
     - **Ver la versión nueva:** carga lo de la otra persona. Si luego tocas Deshacer, vuelve lo tuyo.
     - **Guardar los míos encima:** reemplaza lo de la otra persona.
-- **Historial de versiones** (en **Más**): cada guardado queda como una versión, con fecha, autor(a) y qué cambió. **Restaurar** carga una versión anterior como un cambio nuevo, que también se puede deshacer.
+- **Historial** (botón de arriba a la derecha): cada guardado queda como una versión, con fecha, autor(a) y qué cambió. **Restaurar** carga una versión anterior como un cambio nuevo, que también se puede deshacer.
 
 ## 5. Dónde quedan los datos
 
@@ -128,8 +181,10 @@ Lo que cambias en una pestaña se ve al instante en la otra.
 | `CRM/css/planificacion.css` | Estilos propios. Reutiliza `css/asesorias.css` y `css/panel.css` (tokens, botones, chips, modales). |
 | `CRM/js/plan-base.js` | Utilidades: fechas en UTC, feriados de Perú 2027, reglas de mover, textos, limpieza de datos (`normalizarDatos`), avisos y ventanas. |
 | `CRM/js/plan-guardado.js` | Guardado en GitHub (API de contenidos con `sha` para detectar choques, `ETag` para revisar sin gastar el límite) y modo de prueba en `localStorage`. Guardado automático agrupado. |
-| `CRM/js/plan-vistas.js` | Tablero por Q, línea de tiempo, tabla, resumen de metas y leyenda. Arrastrar y soltar. |
-| `CRM/js/plan-app.js` | Estado, deshacer y rehacer, ficha, Mover a…, metas, listas, historial, Excel, filtros y arranque. |
+| `CRM/js/plan-vistas.js` | Tablero por Q, línea de tiempo, tabla, filtros rápidos por línea y símbolos. Arrastrar y soltar. |
+| `CRM/js/plan-resumen.js` | Pestaña Resumen (cifras, metas, gráfico por mes, por línea, por estado y por tipo). |
+| `CRM/js/plan-parametros.js` | Pestaña Parámetros: tipos de actividad con su línea, metas y listas. Cada cambio pasa por `C.app.cambiar` (se guarda y se puede deshacer). |
+| `CRM/js/plan-app.js` | Estado, pestañas, deshacer y rehacer, ficha, Mover a…, historial, Excel, filtros y arranque. |
 | `CRM/plan-inicial-2027.json` | Plan inicial que se carga con el botón. Editarlo no cambia lo ya guardado en GitHub. |
 | `CRM/GUIA.md` | Decisiones y avance de la construcción. |
 
@@ -142,7 +197,23 @@ Lo que cambias en una pestaña se ve al instante en la otra.
   "area": "", "persona": "", "notas": "", "orden": 0 }
 ```
 
-`cuando` puede ser `{ "tipo": "dia", "fecha": "AAAA-MM-DD" }`, `{ "tipo": "mes", "mes": 1-12 }`, `{ "tipo": "q", "q": 1-4 }` o `{ "tipo": "rango", "desde": 1-12, "hasta": 1-12 }`. Todo lo que entra (GitHub, Excel o versión restaurada) pasa por `normalizarDatos`, que limpia largos, colores, íconos e ids.
+`cuando` puede ser:
+
+- `{ "tipo": "dia", "fecha": "AAAA-MM-DD" }`;
+- `{ "tipo": "fechas", "desde": "AAAA-MM-DD", "hasta": "AAAA-MM-DD" }` (varios días);
+- `{ "tipo": "mes", "mes": 1-12 }`;
+- `{ "tipo": "rango", "desde": 1-12, "hasta": 1-12 }` (varios meses);
+- `{ "tipo": "q", "q": 1-4 }`.
+
+**Formato 2** (desde la versión 2): `listas.tipos` es una lista de `{ "nombre": "Rifa", "linea": "Financiamiento" }`. La pareja tipo y línea de cada actividad siempre existe en esa lista. Las metas por tipo siguen en `metas.financiamiento` (`{ "tipo", "meta" }`, por nombre).
+
+Todo lo que entra (GitHub, Excel o versión restaurada) pasa por `normalizarDatos`. Esa función:
+
+- limpia largos, colores, íconos e ids;
+- pasa el formato 1 (tipos como texto) al 2;
+- agrega al catálogo las parejas que falten.
+
+Si los datos guardados traen un `formato` mayor que `C.FORMATO`, la página queda en solo lectura y pide recargar, para que una versión vieja no guarde encima.
 
 **Probar:** servidor local en la raíz del repositorio y `CRM/?local=1`. Sin `?local=1` se escribe en GitHub de verdad. En pruebas automáticas, reemplaza `fetch` hacia `api.github.com`.
 
