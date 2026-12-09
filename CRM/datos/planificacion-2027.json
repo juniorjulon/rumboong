@@ -799,7 +799,7 @@
    "modalidad": "Presencial",
    "cuando": {
     "tipo": "mes",
-    "mes": 4
+    "mes": 5
    },
    "publico": "Jóvenes de 16 a 24 años",
    "lugar": "Cafetería aliada por definir",
@@ -1233,6 +1233,6 @@
    "orden": 0
   }
  ],
- "actualizado": "2026-12-09T04:15:01.034Z",
+ "actualizado": "2026-12-09T04:24:46.266Z",
  "actualizado_por": "juniorjulon"
 }
