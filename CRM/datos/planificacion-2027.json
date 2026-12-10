@@ -613,8 +613,8 @@
    "modalidad": "No aplica",
    "cuando": {
     "tipo": "rango",
-    "desde": 1,
-    "hasta": 3
+    "desde": 3,
+    "hasta": 5
    },
    "publico": "",
    "lugar": "",
@@ -1316,6 +1316,6 @@
    "orden": 0
   }
  ],
- "actualizado": "2026-12-09T19:32:54.379Z",
+ "actualizado": "2026-12-10T05:14:56.802Z",
  "actualizado_por": "juniorjulon"
 }
