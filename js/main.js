@@ -830,16 +830,24 @@ function handleContactForm(event) {
                      a aparecer aunque la persona hubiera cerrado el anterior.
      data-pop-hasta  fecha ISO tras la cual deja de mostrarse solo.
      data-pop-delay  milisegundos de espera tras la pantalla de carga.
+     data-pop-mensaje  mensaje ya escrito para los botones de WhatsApp e Instagram.
    Se muestra una vez por sesión; si la persona pulsa el botón de inscripción,
-   no se le vuelve a mostrar esta actividad en ese navegador. */
+   no se le vuelve a mostrar esta actividad en ese navegador.
+   Botón con elección de canal (opcional): el botón [data-pop-elegir] esconde y
+   muestra en su lugar los botones de .pop-canales. Al enlace [data-pop-whatsapp]
+   se le agrega el mensaje; el enlace [data-pop-copiar] lo copia al tocarlo. */
 (function () {
   var modal = document.getElementById('popActividad');
   if (!modal) return;
 
   var card    = modal.querySelector('.pop-card');
   var cuerpo  = modal.querySelector('.pop-body');
-  var cta     = modal.querySelector('[data-pop-cta]');
+  var ctas    = modal.querySelectorAll('[data-pop-cta]');
   var cierres = modal.querySelectorAll('[data-pop-close]');
+  var elegir  = modal.querySelector('[data-pop-elegir]');
+  var canales = modal.querySelector('.pop-canales');
+  var nota    = modal.querySelector('[data-pop-nota]');
+  var mensaje = modal.getAttribute('data-pop-mensaje') || '';
 
   var id    = modal.getAttribute('data-pop-id') || 'actividad';
   var hasta = modal.getAttribute('data-pop-hasta');
@@ -908,13 +916,75 @@ function handleContactForm(event) {
   });
 
   /* Inscribirse cuenta como atendido: no volver a interrumpir con esta actividad */
-  if (cta) {
-    cta.addEventListener('click', function () {
+  Array.prototype.forEach.call(ctas, function (el) {
+    el.addEventListener('click', function () {
       if (unaVezPorSesion) {
         guardar('localStorage', CLAVE_HECHO);
         guardar('sessionStorage', CLAVE_SESION);
       }
       setTimeout(cerrar, 120);
+    });
+  });
+
+  /* --- Elegir canal: WhatsApp (mensaje ya escrito) o Instagram (mensaje copiado) --- */
+  function copiarViejo(texto) {
+    var t = document.createElement('textarea');
+    t.value = texto;
+    t.setAttribute('readonly', '');
+    t.style.position = 'fixed';
+    t.style.opacity = '0';
+    document.body.appendChild(t);
+    t.select();
+    try { document.execCommand('copy'); } catch (e) { /* sin portapapeles */ }
+    document.body.removeChild(t);
+  }
+  function copiar(texto) {
+    if (!texto) return;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(texto).catch(function () { copiarViejo(texto); });
+    } else {
+      copiarViejo(texto);
+    }
+  }
+
+  /* En celular, wa.me abre la app directo. En computadora, wa.me muestra una página
+     intermedia ("Abrir aplicación" o "WhatsApp Web"); para saltarla se va directo a
+     WhatsApp Web. Los iPad nuevos dicen "Macintosh", por eso se mira también el táctil. */
+  function esCelular() {
+    var ua = navigator.userAgent || '';
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
+      (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  }
+  var enlaceWhatsapp = modal.querySelector('[data-pop-whatsapp]');
+  if (enlaceWhatsapp) {
+    var numero = (enlaceWhatsapp.href.split('?')[0].match(/(\d{6,})\/?$/) || [])[1];
+    var texto  = mensaje ? encodeURIComponent(mensaje) : '';
+    if (numero && !esCelular()) {
+      enlaceWhatsapp.href = 'https://web.whatsapp.com/send?phone=' + numero + (texto ? '&text=' + texto : '');
+      /* Pestaña con nombre: si la persona vuelve a tocar el botón desde la web de
+         RUMBO, se reusa la pestaña de WhatsApp Web que abrió antes, en vez de abrir
+         otra. Sin "noopener": con él, el navegador no la volvería a encontrar.
+         La pestaña de WhatsApp que la persona abrió por su cuenta no se puede
+         reusar: los navegadores no dejan que una web vea las pestañas de otra. */
+      enlaceWhatsapp.target = 'rumbo-whatsapp';
+      enlaceWhatsapp.removeAttribute('rel');
+    } else if (texto) {
+      enlaceWhatsapp.href = enlaceWhatsapp.href.split('?')[0] + '?text=' + texto;
+    }
+  }
+  var enlaceCopiar = modal.querySelector('[data-pop-copiar]');
+  if (enlaceCopiar) {
+    enlaceCopiar.addEventListener('click', function () { copiar(mensaje); });
+  }
+
+  if (elegir && canales) {
+    elegir.addEventListener('click', function () {
+      elegir.hidden = true;
+      elegir.setAttribute('aria-expanded', 'true');
+      canales.hidden = false;
+      if (nota) nota.textContent = nota.getAttribute('data-pop-nota');
+      var primero = canales.querySelector('a, button');
+      if (primero) primero.focus();
     });
   }
 
@@ -925,7 +995,11 @@ function handleContactForm(event) {
     if (e.key === 'Escape' || e.keyCode === 27) { cerrar(); return; }
     if (e.key !== 'Tab' && e.keyCode !== 9) return;
 
-    var focoables = card.querySelectorAll('a[href], button:not([disabled])');
+    /* Solo los visibles: los botones de canal están ocultos hasta elegir */
+    var focoables = Array.prototype.filter.call(
+      card.querySelectorAll('a[href], button:not([disabled])'),
+      function (el) { return el.getClientRects().length > 0; }
+    );
     if (!focoables.length) return;
     var primero = focoables[0];
     var ultimo  = focoables[focoables.length - 1];

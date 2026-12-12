@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Open+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=18">
+  <link rel="stylesheet" href="css/styles.css?v=19">
   <script>
     /* Bloquea el scroll mientras se muestra la pantalla de carga.
        El temporizador es una red de seguridad: si main.js fallara,
@@ -1025,6 +1025,7 @@
   <div class="pop-modal" id="popActividad"
        data-pop-id="rifa-rumbo-2-0-2026"
        data-pop-hasta="2026-12-31T23:59:59-05:00"
+       data-pop-mensaje="Hola RUMBO, quiero adquirir mi rifa solidaria de S/ 5 para el sorteo del 31 de diciembre."
        data-pop-frecuencia="siempre"
        data-pop-delay="700">
     <div class="pop-backdrop" data-pop-close></div>
@@ -1073,19 +1074,33 @@
 
         <div class="pop-footer">
           <div class="pop-actions">
-            <a class="pop-cta" href="https://ig.me/m/rumbo.ong" target="_blank" rel="noopener noreferrer" data-pop-cta>
-              Adquiere tu rifa por DM
+            <button type="button" class="pop-cta" data-pop-elegir aria-expanded="false" aria-controls="popCanales">
+              Adquiere tu rifa
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-            </a>
+            </button>
+            <!-- Al tocar "Adquiere tu rifa" aparecen estos dos botones. El mensaje que llevan
+                 está en data-pop-mensaje, arriba, en #popActividad. WhatsApp lo recibe ya
+                 escrito; para Instagram se copia y la persona lo pega (Instagram no deja
+                 dejarlo escrito). El número es el de js/rumbo-config.js. -->
+            <div class="pop-canales" id="popCanales" hidden>
+              <a class="pop-cta pop-canal" href="https://wa.me/51933285212" target="_blank" rel="noopener noreferrer" data-pop-whatsapp data-pop-cta>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg>
+                WhatsApp
+              </a>
+              <a class="pop-cta pop-canal" href="https://ig.me/m/rumbo.ong" target="_blank" rel="noopener noreferrer" data-pop-copiar data-pop-cta>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                Instagram
+              </a>
+            </div>
             <button type="button" class="pop-dismiss" data-pop-close>Ahora no</button>
           </div>
-          <p class="pop-note">Se abre el chat de Instagram</p>
+          <p class="pop-note" data-pop-nota="En Instagram, solo pega tu mensaje">Por WhatsApp o Instagram</p>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="js/main.js?v=18"></script>
+  <script src="js/main.js?v=19"></script>
 
 </body>
 </html>

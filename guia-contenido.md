@@ -14,6 +14,7 @@
 5. [formulario de contacto](#5-formulario-de-contacto)
 6. [auto-avance de fotos](#6-auto-avance-de-fotos)
 7. [fotos livianas](#7-fotos-livianas)
+8. [pop-up del inicio](#8-pop-up-del-inicio)
 
 ---
 
@@ -214,6 +215,39 @@ si no puedes usar la terminal, entra a [squoosh.app](https://squoosh.app):
 1. abre la foto y, en **resize**, deja el lado indicado en la tabla (equipo: 330 px el lado corto; actividades: 1600 px el lado largo).
 2. elige **MozJPEG** con calidad 85 (equipo) u 82 (actividades).
 3. descárgala con el nombre de la tabla, guárdala en la carpeta `web/` y usa esa ruta en el `<img>`.
+
+---
+
+## 8. pop-up del inicio
+
+el aviso que aparece al entrar a la web. está en `index.html`: busca `id="popActividad"`. el detalle técnico está en `DESIGN-SYSTEM.md`, sección "Pop-up de actividades".
+
+### cómo está ahora (rifa rumbo 2.0, diciembre de 2026)
+
+- **imagen:** `assets/popup-rifa-rumbo-2-0.webp` y `.jpg`, copias livianas del original `assets/Pop up - Rifa Rumbo 2.0.png` (que la web no usa).
+- **se oculta solo** después del 31 de diciembre de 2026, 11:59 p. m. (`data-pop-hasta`).
+- **botón "Adquiere tu rifa":** al tocarlo, aparecen dos botones, **WhatsApp** e **Instagram**. los dos llevan el mismo mensaje: "Hola RUMBO, quiero adquirir mi rifa solidaria de S/ 5 para el sorteo del 31 de diciembre."
+  - **whatsapp en celular:** abre la app con el mensaje escrito. la persona solo toca enviar.
+  - **whatsapp en computadora:** abre directo WhatsApp Web con el mensaje escrito. si no tiene sesión, WhatsApp muestra su código QR. si vuelve a tocar el botón, se usa la misma pestaña de WhatsApp que abrió la web, no una nueva.
+  - **instagram:** Instagram no deja dejar un mensaje escrito con un enlace. la web lo copia al tocar el botón y la persona lo pega en el chat de @rumbo.ong.
+
+### qué cambiar para otro anuncio
+
+| qué | dónde, en `#popActividad` |
+|---|---|
+| mensaje de WhatsApp e Instagram | `data-pop-mensaje="…"` (uno solo para los dos) |
+| fecha en que deja de salir | `data-pop-hasta="2026-12-31T23:59:59-05:00"` |
+| nombre del anuncio | `data-pop-id` (cámbialo en cada anuncio nuevo) |
+| número de WhatsApp | `href="https://wa.me/51933285212"` del botón de WhatsApp |
+| cuenta de Instagram | `href="https://ig.me/m/rumbo.ong"` del botón de Instagram |
+| imagen | las dos rutas de `pop-poster` y el `alt` (descripción del afiche) |
+| textos | `pop-eyebrow`, título `<h2>`, párrafo y los 4 datos de `pop-facts` |
+
+para la imagen, haz una copia liviana de 1080 × 1350 px y no uses el PNG original (pesa más de 1 MB). puedes pedirle a la IA: "cambia la imagen del pop-up por … según la sección 8 de guia-contenido.md".
+
+### cómo apagarlo
+
+pon en `data-pop-hasta` una fecha que ya pasó. el pop-up deja de salir sin borrar nada.
 
 ---
 

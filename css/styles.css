@@ -1309,6 +1309,10 @@ html.is-loading body { overflow: hidden; }
   font-family: var(--font-display);
   font-size: 14.5px;
   font-weight: 600;
+  line-height: inherit;
+  /* También es <button> (botón con elección de canal): sin el borde del navegador */
+  border: 0;
+  cursor: pointer;
   box-shadow: var(--shadow-sm);
   transition: background 0.25s ease, transform 0.25s ease;
 }
@@ -1346,6 +1350,28 @@ html.is-loading body { overflow: hidden; }
   font-size: 11px;
   letter-spacing: 0.08em;
   color: var(--ink-mute);
+}
+
+/* Botones de canal (WhatsApp e Instagram): aparecen en lugar del botón
+   principal al tocarlo. [hidden] debe ganar al display de .pop-cta. */
+.pop-modal [hidden] { display: none !important; }
+
+.pop-canales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pop-canal {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+.pop-canal svg {
+  width: 18px;
+  height: 18px;
 }
 
 /* --- Botón de cierre --- */
@@ -1437,6 +1463,8 @@ html.is-loading body { overflow: hidden; }
   .pop-footer   { padding-top: 10px; bottom: 0; }
   .pop-actions  { justify-content: center; margin-bottom: 8px; }
   .pop-cta      { flex: 1 1 auto; justify-content: center; }
+  .pop-canales  { flex: 1 1 100%; }
+  .pop-canal    { flex: 1 1 120px; }
 
   /* Se muestra TODO el contenido en cualquier telefono. Lo unico que se
      ajusta segun la pantalla es cuanto alto ocupa el afiche: cede espacio

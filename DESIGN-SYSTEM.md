@@ -204,6 +204,32 @@ la sección Actividades y colisionarían.
 | `data-pop-hasta` | Fecha ISO tras la cual deja de mostrarse solo. Se respeta en los dos modos. |
 | `data-pop-frecuencia` | `siempre` (actual) o `sesion`. |
 | `data-pop-delay` | Milisegundos de espera tras la pantalla de carga (700 por defecto). |
+| `data-pop-mensaje` | Mensaje ya escrito para los botones de WhatsApp e Instagram (opcional). |
+
+**Botón con elección de canal** (lo usa la rifa): el botón principal lleva
+`data-pop-elegir`. Al tocarlo se esconde y en su lugar aparecen los botones de
+`.pop-canales`:
+
+- **WhatsApp** (`data-pop-whatsapp`): el chat se abre con `data-pop-mensaje` ya escrito.
+  El número está en el `href` (`wa.me/51933285212`, el mismo de `js/rumbo-config.js`).
+  En **celular** se usa `wa.me/…?text=`, que abre la app directo. En **computadora**,
+  `main.js` lo cambia por `web.whatsapp.com/send?phone=…&text=…` para saltar la página
+  intermedia de `wa.me`. Si la persona no tiene sesión en WhatsApp Web, ve el código QR
+  de WhatsApp. La web no puede saber si hay sesión ni si la app de escritorio está
+  instalada, así que no puede elegir entre las dos.
+  En computadora el enlace abre la pestaña con nombre `rumbo-whatsapp` (sin `rel`): si
+  la persona vuelve a tocar el botón desde la web de RUMBO, se reusa esa pestaña en vez
+  de abrir otra. Con `noopener` o `noreferrer` el navegador no la volvería a encontrar.
+  La pestaña de WhatsApp Web que la persona abrió por su cuenta **no** se puede reusar:
+  los navegadores no dejan que una web vea las pestañas de otra. Por la misma razón,
+  WhatsApp Web desactiva su otra pestaña («Usar aquí»); eso lo decide WhatsApp.
+- **Instagram** (`data-pop-copiar`): Instagram no permite dejar un mensaje escrito con un
+  enlace (`ig.me` solo admite `ref`). Al tocarlo, `main.js` copia el mensaje al
+  portapapeles y abre `ig.me/m/rumbo.ong`; la persona lo pega.
+
+La nota de abajo cambia al texto de `data-pop-nota` («En Instagram, solo pega tu
+mensaje»; corto para que quepa en una línea en celular). Los dos botones de canal llevan `data-pop-cta`. Para un pop-up con un
+solo enlace, basta con un `<a class="pop-cta" data-pop-cta>` sin `data-pop-elegir`.
 
 **Cuándo se muestra** — lo decide `data-pop-frecuencia`:
 
@@ -433,6 +459,6 @@ git push
 
 ### Versión actual
 
-`css/styles.css?v=18` y `js/main.js?v=18`
+`css/styles.css?v=19` y `js/main.js?v=19`
 
 Actualiza este número cada vez que lo incrementes para tener registro.
