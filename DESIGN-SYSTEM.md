@@ -287,12 +287,18 @@ donde el pie fijo mantiene el botón accesible.
 
 ### Imagen del afiche
 
-`assets/popup-charla-rumbo-hacia-tu-beca.webp` (105 KB) con respaldo `.jpg` (238 KB),
-ambos de 1080×1350, servidos con `<picture>`.
+Actual: `assets/popup-rifa-rumbo-2-0.webp` (73 KB) con respaldo `.jpg` (142 KB),
+ambos de 1080×1350, servidos con `<picture>`. La capa desenfocada usa el mismo `.webp`,
+así que el navegador descarga una sola imagen.
 
-Salen del SVG original (`assets/Pop up - …svg`, 11,6 MB): ese archivo son 49 imágenes
-rasterizadas incrustadas en base64, así que **no debe enlazarse desde la web** — se queda
-como fuente editable. Para regenerar los derivados tras un cambio de afiche:
+Salen del PNG original `assets/Pop up - Rifa Rumbo 2.0.png` (2700×3375, 1,1 MB), que
+**no se enlaza desde la web**. Se reducen a 1080×1350 con Chrome sin ventana
+(`createImageBitmap` con `resizeQuality: 'high'` y `OffscreenCanvas.convertToBlob`:
+WebP calidad 0,82 y JPG 0,85), el mismo método que `herramientas/optimizar-fotos.mjs`.
+
+Afiche anterior (charla «Rumbo hacia tu beca»): salía del SVG original
+(`assets/Pop up - …svg`, 11,6 MB). Ese archivo son 49 imágenes rasterizadas incrustadas
+en base64, así que tampoco debe enlazarse desde la web. Para regenerar sus derivados:
 
 ```bash
 # 1. Rasterizar el SVG a 1080×1350 con Chrome sin interfaz
@@ -302,7 +308,8 @@ ffmpeg -i poster.png -c:v libwebp -quality 80 assets/popup-....webp
 ffmpeg -i poster.png -q:v 4 assets/popup-....jpg
 ```
 
-Comprueba que el QR quede nítido antes de publicar.
+Comprueba que los textos pequeños (y el QR, si el afiche lo tiene) queden nítidos antes
+de publicar.
 
 ---
 
