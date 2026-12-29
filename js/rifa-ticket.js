@@ -218,7 +218,9 @@
   }
 
   // JPG para descargar y compartir. PNG para copiar: es lo único que acepta el portapapeles.
+  // formato: 'historia' (vertical), 'boleto' (horizontal) o 'qr'
   function imagen(t, r, formato, tipo) {
+    if (formato === 'qr') return soloQR(t);
     return Promise.all([cargar(FOTO), cargar(LOGO), Promise.all(r.premios.slice(0, 3).map(function (p) { return cargar(p.imagen); })), fuentes()])
       .then(function (x) {
         var v = formato === 'historia', cv = document.createElement('canvas');

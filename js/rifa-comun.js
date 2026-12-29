@@ -131,7 +131,7 @@
   /* =================================================================
      Imagen del ticket: mostrar, descargar y compartir
      ================================================================= */
-  function archivo(t) { return 'ticket-rumbo-' + T.numero(t.numero) + '.jpg'; }
+  function archivo(t, formato) { return (formato === 'qr' ? 'qr-rumbo-' : 'ticket-rumbo-') + T.numero(t.numero) + (formato === 'qr' ? '.png' : '.jpg'); }
   function bajar(img, nombre) {
     var a = document.createElement('a');
     a.href = img.url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
@@ -141,22 +141,15 @@
     return T.imagen(t, C.rifa, formato).then(function (i) {
       if (turno !== cont._turno) { URL.revokeObjectURL(i.url); return i; } // ya se pidió otra vista
       var viejo = cont.dataset.url;
-      cont.innerHTML = '<img src="' + i.url + '" alt="Ticket número ' + T.numero(t.numero) + ' a nombre de ' + esc(t.nombre) + '">';
+      cont.innerHTML = '<img src="' + i.url + '" alt="' + (formato === 'qr' ? 'Código QR del ticket ' : 'Ticket número ') + T.numero(t.numero) + ' a nombre de ' + esc(t.nombre) + '">';
       cont.dataset.url = i.url;
       if (viejo) URL.revokeObjectURL(viejo);
       return i;
     });
   }
   function descargar(t, formato) {
-    return T.imagen(t, C.rifa, formato || 'historia').then(function (i) { bajar(i, archivo(t)); setTimeout(function () { URL.revokeObjectURL(i.url); }, 20000); })
+    return T.imagen(t, C.rifa, formato || 'historia').then(function (i) { bajar(i, archivo(t, formato)); setTimeout(function () { URL.revokeObjectURL(i.url); }, 20000); })
       .catch(function (e) { R.toast(e.message, 'error'); });
-  }
-  function ponerQR(cont, t) {
-    T.soloQR(t).then(function (i) {
-      $('.q', cont).innerHTML = '<img src="' + i.url + '" alt="Código QR del ticket ' + T.numero(t.numero) + '">';
-      $('[data-copiar-qr]', cont).onclick = function () { copiarImagen(function () { return i.blob; }, this); };
-      $('[data-qr]', cont).onclick = function () { bajar(i, 'qr-rumbo-' + T.numero(t.numero) + '.png'); };
-    }).catch(function (e) { R.toast(e.message, 'error'); });
   }
   // Copia una imagen para pegarla en WhatsApp. crear() devuelve el PNG o su promesa: se entrega
   // la promesa al portapapeles porque Safari solo deja copiar en el mismo toque.
@@ -169,8 +162,30 @@
       .catch(function () { R.toast('No se pudo copiar la imagen. Descárgala y envíala.', 'error'); })
       .then(function () { ocupado(boton, false); });
   }
-  function copiar(t, formato, boton) {
-    copiarImagen(function () { return T.imagen(t, C.rifa, formato, 'image/png').then(function (i) { URL.revokeObjectURL(i.url); return i.blob; }); }, boton);
+  function cargarImg(url) {
+    return new Promise(function (ok, mal) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = mal; i.src = url; });
+  }
+  // El portapapeles guarda una sola imagen: varios tickets se juntan en una
+  function juntar(l, formato) {
+    return l.reduce(function (p, t) {
+      return p.then(function (hechas) {
+        return T.imagen(t, C.rifa, formato).then(function (i) { return cargarImg(i.url).then(function (m) { URL.revokeObjectURL(i.url); return hechas.concat(m); }); });
+      });
+    }, Promise.resolve([])).then(function (ims) {
+      var n = ims.length, cols = formato === 'boleto' ? (n < 5 ? 1 : 2) : n < 4 ? n : n === 4 ? 2 : n < 7 ? 3 : 4, sep = 40;
+      var w = ims[0].naturalWidth, h = ims[0].naturalHeight, an = cols * (w + sep) + sep, al = Math.ceil(n / cols) * (h + sep) + sep;
+      var k = Math.min(1, Math.sqrt(14e6 / (an * al))), cv = document.createElement('canvas'), c = cv.getContext('2d'); // iPhone no admite más de 16 millones de píxeles
+      cv.width = Math.round(an * k); cv.height = Math.round(al * k);
+      c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.scale(k, k);
+      ims.forEach(function (m, i) { c.drawImage(m, sep + (i % cols) * (w + sep), sep + Math.floor(i / cols) * (h + sep)); });
+      return new Promise(function (ok, mal) { cv.toBlob(function (b) { if (b) ok(b); else mal(new Error('No se pudo juntar los tickets.')); }, 'image/png'); });
+    });
+  }
+  function copiar(l, formato, boton) {
+    l = [].concat(l);
+    copiarImagen(function () {
+      return l.length > 1 ? juntar(l, formato) : T.imagen(l[0], C.rifa, formato, 'image/png').then(function (i) { URL.revokeObjectURL(i.url); return i.blob; });
+    }, boton);
   }
   // Mismo destino que el pop-up de la web (js/main.js): en celular abre la app; en computadora va
   // directo a WhatsApp Web y reusa la pestaña que ya abrió.
@@ -210,7 +225,6 @@
   C.bajar = bajar;
   C.poner = poner;
   C.descargar = descargar;
-  C.ponerQR = ponerQR;
   C.copiar = copiar;
   C.enlaceWsp = enlaceWsp;
   C.wsp = wsp;
