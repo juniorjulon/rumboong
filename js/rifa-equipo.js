@@ -22,6 +22,14 @@
   if (db) Object.assign(D, {
     rpc: function (n, p) { return q(db.rpc(n, p || {})); },
     equipo: function () { return q(db.from('miembros').select('id, nombre').eq('activo', true).order('orden').order('nombre')); },
+    // null: todavía no se ejecutó 06_rifa_promotores.sql, se usa la tabla inicial
+    promotores: function () {
+      return db.from('rifa_promotores').select('miembro_id, area, desde').then(function (r) {
+        if (r.error && /rifa_promotores/.test(r.error.message)) return null;
+        if (r.error) throw new Error(falla(r.error.message));
+        return r.data;
+      });
+    },
     sesion: function () { return db.auth.getSession().then(function (r) { return r.data.session ? D.yo(r.data.session.user) : null; }); },
     entrar: function (correo, clave) {
       return q(db.auth.signInWithPassword({ email: correo, password: clave })).then(function (d) { return D.yo(d.user); })
@@ -48,7 +56,7 @@
   /* =================================================================
      VISTA DEL EQUIPO
      ================================================================= */
-  var E = { yo: null, tab: 'generar', tickets: [], equipo: [] };
+  var E = { yo: null, tab: 'generar', tickets: [], equipo: [], guardados: [] };
   var caja = $('#vistaEquipo');
 
   function completo(t) { return Object.assign({}, t, { nombre: T.nombre(t.nombres + ' ' + t.apellidos) }); }
@@ -79,10 +87,10 @@
 
   function abrirEquipo(yo) {
     E.yo = yo;
-    return Promise.all([traer(), D.equipo().then(function (l) { E.equipo = l; })]).then(function () {
+    return Promise.all([traer(), D.equipo().then(function (l) { E.equipo = l; }), D.promotores().then(function (l) { E.guardados = l; })]).then(function () {
       var coord = yo.es_coordinador || yo.es_admin;
       caja.innerHTML = '<div class="rf-cab"><h1>Tickets de la rifa</h1><span class="quien">' + esc(yo.nombre) + '</span><button class="btn btn-line btn-sm" type="button" id="salir">Salir</button></div>' +
-        '<div class="rf-tabs"><button type="button" data-t="generar">Generar</button><button type="button" data-t="tickets">Base de datos</button><button type="button" data-t="importar">Importar</button>' + (coord ? '<button type="button" data-t="evento">Evento</button>' : '') + '</div><div id="eCuerpo"></div>';
+        '<div class="rf-tabs"><button type="button" data-t="generar">Generar</button><button type="button" data-t="tickets">Base de datos</button><button type="button" data-t="importar">Importar</button>' + (coord ? '<button type="button" data-t="promotores">Promotores</button><button type="button" data-t="evento">Evento</button>' : '') + '</div><div id="eCuerpo"></div>';
       $('#salir').onclick = function () { D.salir().then(function () { E.yo = null; E.tickets = []; E.equipo = []; E.tab = 'generar'; login(); }); };
       $$('.rf-tabs button', caja).forEach(function (b) { b.onclick = function () { E.tab = b.dataset.t; pintarTab(); window.scrollTo(0, 0); }; });
       pintarTab();
@@ -90,7 +98,7 @@
   }
   function pintarTab() {
     $$('.rf-tabs button', caja).forEach(function (b) { b.classList.toggle('on', b.dataset.t === E.tab); if (b.dataset.t === E.tab) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-    ({ generar: vGenerar, tickets: vTickets, importar: vImportar, evento: vEvento })[E.tab]($('#eCuerpo'));
+    ({ generar: vGenerar, tickets: vTickets, importar: vImportar, promotores: vPromotores, evento: vEvento })[E.tab]($('#eCuerpo'));
   }
 
   /* ---------- Generar ---------- */
@@ -106,9 +114,9 @@
     var b = norma(x), l = E.equipo.filter(function (m) { var n = norma(m.nombre); return b && (n === b || n.indexOf(b + ' ') === 0); });
     return l.length === 1 ? l[0].nombre : x;
   }
-  // Área y primer número de cada promotor, por su primer nombre (tabla de la hoja de ventas).
-  // Cada correlativo tiene 10 000 números: el de Junior va del 10001 al 20000.
-  var PROMOTORES = {
+  // Área y primer número con los que empezó la rifa, por primer nombre. Lo que se guarda en la
+  // pestaña Promotores (tabla rifa_promotores) reemplaza a esto.
+  var INICIAL = {
     junior:   ['General & Finanzas', 10001], sheyla:   ['General', 20001],      lucerito: ['Marketing', 30001],
     breinner: ['Operaciones', 40001],        maria:    ['Operaciones', 50001],  blanca:   ['GdA', 60001],
     carla:    ['GdA', 70001],                delvick:  ['Growth', 80001],       maritza:  ['Growth', 90001],
@@ -116,25 +124,38 @@
     jeharet:  ['Operaciones', 130001],       alicia:   ['GdA', 140001],         mishelle: ['GdA', 150001]
   };
   function clave(promotor) { return norma(promotor).split(' ')[0]; }
-  function ventasDe(promotor) { var k = PROMOTORES[clave(promotor)] ? clave : norma; return E.tickets.filter(function (t) { return k(t.promotor) === k(promotor); }); }
-  // Si no está en la tabla, usa el área de su última venta
+  // [{ id, nombre, area, desde, hasta }]. El correlativo termina donde empieza el siguiente, o a los 10 000 números.
+  function correlativos() {
+    var l = E.equipo.map(function (m) {
+      var g = (E.guardados || []).find(function (x) { return x.miembro_id === m.id; }), i = INICIAL[clave(m.nombre)] || ['', null];
+      return { id: m.id, nombre: m.nombre, area: g ? g.area : i[0], desde: g ? g.desde : i[1] };
+    });
+    l.forEach(function (p) {
+      p.hasta = p.desde && l.reduce(function (h, x) { return x.desde > p.desde ? Math.min(h, x.desde - 1) : h; }, p.desde + 9999);
+    });
+    return l;
+  }
+  function delPromotor(nombre) { return correlativos().find(function (p) { return norma(p.nombre) === norma(nombre); }) || { area: '', desde: null }; }
+  // Ventas a su nombre. "Sheyla", como en la hoja, cuenta para Sheyla Campos.
+  function ventasDe(promotor) { return E.tickets.filter(function (t) { return norma(promotorDeHoja(t.promotor)) === norma(promotor); }); }
+  // Si no tiene un área, usa la de su última venta
   function areaDe(promotor) {
-    var p = PROMOTORES[clave(promotor)], l = ventasDe(promotor).filter(function (t) { return t.area; });
-    return p ? p[0] : l.length ? l[l.length - 1].area : '';
+    var p = delPromotor(promotor), l = ventasDe(promotor).filter(function (t) { return t.area; });
+    return p.area || (l.length ? l[l.length - 1].area : '');
   }
   // El que sigue al mayor de su correlativo. Lo vendido fuera de él no cuenta, y se saltan los ocupados.
-  // Quien no está en la tabla sigue a su última venta; sin ventas, 0: hay que escribirlo.
-  function siguiente(promotor, cuantos) {
-    var p = PROMOTORES[clave(promotor)], l = ventasDe(promotor).map(function (t) { return t.numero; }), usados = {}, n, i;
-    if (p) l = l.filter(function (x) { return x >= p[1] && x < p[1] + 10000; });
-    if (!p && !l.length) return 0;
-    n = l.length ? Math.max.apply(null, l) + 1 : p[1];
+  // Quien no tiene correlativo sigue a su última venta; sin ventas, 0: hay que escribirlo.
+  function siguiente(promotor, cantidad) {
+    var p = delPromotor(promotor), l = ventasDe(promotor).map(function (t) { return t.numero; }), usados = {}, n, i;
+    if (p.desde) l = l.filter(function (x) { return x >= p.desde && x <= p.hasta; });
+    if (!p.desde && !l.length) return 0;
+    n = l.length ? Math.max.apply(null, l) + 1 : p.desde;
     E.tickets.forEach(function (t) { usados[t.numero] = 1; });
-    for (i = 0; i < cuantos; i++) if (usados[n + i]) { n += i + 1; i = -1; }
+    for (i = 0; i < cantidad; i++) if (usados[n + i]) { n += i + 1; i = -1; }
     return n;
   }
   function duenoDe(numero) { // de quién es el correlativo donde cae un número
-    return Object.keys(PROMOTORES).filter(function (k) { return numero >= PROMOTORES[k][1] && numero < PROMOTORES[k][1] + 10000; })[0];
+    return correlativos().find(function (p) { return p.desde && numero >= p.desde && numero <= p.hasta; });
   }
   function vGenerar(c) {
     c.innerHTML = '<div class="rf-gen"><form class="card" novalidate>' +
@@ -159,9 +180,9 @@
       var l = ocupados(), a = desde(), n = cantidad(), e = $('#g-nota');
       var quien = R.primerNombre($('#g-prom').value), d = a && duenoDe(a);
       e.classList.toggle('mal', !a || l.length > 0);
-      e.textContent = !a ? (PROMOTORES[clave(quien)] ? '' : quien + ' no tiene un correlativo. ') + 'Escribe el número del ticket.' : l.length ? yaOcupados(l) + ' Elige otro.' :
+      e.textContent = !a ? (delPromotor($('#g-prom').value).desde ? '' : quien + ' no tiene un correlativo. ') + 'Escribe el número del ticket.' : l.length ? yaOcupados(l) + ' Elige otro.' :
         (n > 1 ? 'Se crearán del ' + a + ' al ' + (a + n - 1) + '. ' : '') + (a === siguiente($('#g-prom').value, n) ? 'Es el que sigue en el correlativo de ' + quien + '. Puedes cambiarlo.' :
-          d && d !== clave(quien) ? 'Está libre, pero es del correlativo de ' + T.nombre(d.toUpperCase()) + '.' : 'Está libre.');
+          d && d.nombre !== $('#g-prom').value ? 'Está libre, pero es del correlativo de ' + d.nombre + '.' : 'Está libre.');
     }
     function proponer() { if (!propio) $('#g-desde').value = siguiente($('#g-prom').value, cantidad()) || ''; }
     function refrescar() {
@@ -474,6 +495,47 @@
   }
 
   /* ---------- Evento ---------- */
+  /* ---------- Correlativo y área de cada promotor ---------- */
+  function vPromotores(c) {
+    function pintar() {
+      var l = correlativos().sort(function (a, b) { return (a.desde || 1e7) - (b.desde || 1e7) || a.nombre.localeCompare(b.nombre, 'es'); });
+      var libre = l.reduce(function (h, p) { return Math.max(h, p.desde || 0); }, 0);
+      libre = Math.floor((libre + 9999) / 10000) * 10000 + 1; // la siguiente decena de mil
+      var areas = l.map(function (p) { return p.area; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort();
+      c.innerHTML = '<form class="rf-proms" novalidate><h2>Correlativo de cada promotor</h2><p>El número que se propone al generar sigue al mayor de su correlativo. Los cambios valen para los tickets nuevos: los ya vendidos no cambian.</p>' +
+        (E.guardados ? '' : '<div class="alert alert-r">Para guardar cambios aquí falta ejecutar 06_rifa_promotores.sql en Supabase. Mientras tanto se usa esta tabla.</div>') +
+        '<div class="rf-prom cab" aria-hidden="true"><span>Promotor</span><span>Primer número</span><span>Área</span><span>Siguiente</span></div>' +
+        l.map(function (p) {
+          var sig = siguiente(p.nombre, 1);
+          return '<div class="rf-prom" data-id="' + esc(p.id) + '"><strong>' + esc(p.nombre) + '</strong>' +
+            '<label><span>Primer número</span><input class="form-input" data-k="desde" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="Primer número de ' + esc(p.nombre) + '" placeholder="Ninguno" value="' + (p.desde || '') + '"></label>' +
+            '<label><span>Área</span><input class="form-input" data-k="area" list="p-areas" maxlength="80" autocomplete="off" aria-label="Área de ' + esc(p.nombre) + '" value="' + esc(p.area) + '"></label>' +
+            '<div class="sig"><span>Siguiente </span>' + (sig || 'Ninguno') + '</div></div>';
+        }).join('') + '<datalist id="p-areas">' + areas.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist>' +
+        '<p class="nota">Para un promotor nuevo está libre desde el ' + libre + '. Aquí salen los integrantes activos: se agregan o se desactivan en el <a href="panel.html">panel</a>, en Equipo.</p>' +
+        '<button class="btn btn-primary btn-lg" type="submit"' + (E.guardados ? '' : ' disabled') + '>Guardar cambios</button><p class="rf-error" role="alert" hidden></p></form>';
+      $('form', c).onsubmit = guardar;
+    }
+    function guardar(e) {
+      e.preventDefault();
+      var b = $('button[type=submit]', c), err = $('.rf-error', c), vistos = {}, m = '';
+      var p = $$('.rf-prom[data-id]', c).map(function (f) {
+        var i = $('[data-k=desde]', f), x = i.value.trim(), n = /^\d+$/.test(x) ? Number(x) : 0, quien = $('strong', f).textContent;
+        i.removeAttribute('aria-invalid');
+        var mal = x && !n ? 'El primer número de ' + quien + ' no es válido.' : n && vistos[n] ? vistos[n] + ' y ' + quien + ' tienen el mismo primer número.' : '';
+        if (mal) i.setAttribute('aria-invalid', 'true');
+        m = m || mal; if (n) vistos[n] = quien;
+        return { miembro_id: f.dataset.id, area: $('[data-k=area]', f).value.trim(), desde: n || null };
+      });
+      err.hidden = !m; err.textContent = m;
+      if (m) return;
+      ocupado(b, true);
+      D.rpc('rifa_guardar_promotores', { p: p }).then(function () { E.guardados = p; if (document.contains(b)) pintar(); R.toast('Correlativos guardados.'); })
+        .catch(function (x) { ocupado(b, false); err.hidden = false; err.textContent = x.message; });
+    }
+    pintar();
+  }
+
   function vEvento(c) {
     c.innerHTML = '<form class="rf-evento" novalidate><div class="grid2"><div class="campo"><label class="rf-label" for="v-fecha">Fecha del sorteo</label><input class="form-input" id="v-fecha" type="date" value="' + esc(C.rifa.fecha) + '"></div>' +
       '<div class="campo"><label class="rf-label" for="v-hora">Hora</label><input class="form-input" id="v-hora" maxlength="20" placeholder="8:00 p. m." value="' + esc(C.rifa.hora) + '"></div></div>' +
