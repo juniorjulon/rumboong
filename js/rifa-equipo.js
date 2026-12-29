@@ -12,19 +12,27 @@
   var C = window.RIFA, D = C.D;
   var ESTADO = C.ESTADO, falla = C.falla, q = C.q, bajar = C.bajar, poner = C.poner, descargar = C.descargar, ponerQR = C.ponerQR, ocupado = C.ocupado, cuantos = C.cuantos;
 
+  // El generador tiene su propia sesión: siempre pide correo y contraseña, aunque el panel
+  // esté abierto, y se cierra al cerrar la pestaña (por eso usa sessionStorage).
+  var db = R.demo || !R.cliente ? null : window.supabase.createClient(R.cfg.supabaseUrl, R.cfg.supabaseKey, {
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'rumbo-rifa-sesion', storage: window.sessionStorage, detectSessionInUrl: false }
+  });
+
   // Lo que el equipo hace en la base de datos. Supabase exige una sesión activa.
-  if (!R.demo) Object.assign(D, {
-    sesion: function () { return R.cliente.auth.getSession().then(function (r) { return r.data.session ? D.yo(r.data.session.user) : null; }); },
+  if (db) Object.assign(D, {
+    rpc: function (n, p) { return q(db.rpc(n, p || {})); },
+    equipo: function () { return q(db.from('miembros').select('id, nombre').eq('activo', true).order('orden').order('nombre')); },
+    sesion: function () { return db.auth.getSession().then(function (r) { return r.data.session ? D.yo(r.data.session.user) : null; }); },
     entrar: function (correo, clave) {
-      return q(R.cliente.auth.signInWithPassword({ email: correo, password: clave })).then(function (d) { return D.yo(d.user); })
+      return q(db.auth.signInWithPassword({ email: correo, password: clave })).then(function (d) { return D.yo(d.user); })
         .then(function (yo) { if (!yo) throw new Error('Tu usuario no está vinculado a un integrante activo. Pide ayuda al administrador del panel.'); return yo; });
     },
-    yo: function (u) { return q(R.cliente.from('miembros').select('id, nombre, es_coordinador, es_admin').eq('user_id', u.id).eq('activo', true).maybeSingle()); },
-    salir: function () { return R.cliente.auth.signOut(); },
+    yo: function (u) { return q(db.from('miembros').select('id, nombre, es_coordinador, es_admin').eq('user_id', u.id).eq('activo', true).maybeSingle()); },
+    salir: function () { return db.auth.signOut({ scope: 'local' }); },
     tickets: function () { // Supabase entrega 1000 filas por pedido
       var todo = [];
       function pagina(d) {
-        return q(R.cliente.from('rifa_tickets').select('*, miembros(nombre), rifas!inner(activa, numero_inicial)').eq('rifas.activa', true).order('numero').range(d, d + 999)).then(function (f) {
+        return q(db.from('rifa_tickets').select('*, miembros(nombre), rifas!inner(activa, numero_inicial)').eq('rifas.activa', true).order('numero').range(d, d + 999)).then(function (f) {
           todo = todo.concat(f);
           return f.length === 1000 ? pagina(d + 1000) : todo;
         });
@@ -32,7 +40,7 @@
       return pagina(0);
     },
     cambiar: function (t, c) {
-      return q(R.cliente.from('rifa_tickets').update(c).eq('rifa_id', t.rifa_id).eq('numero', t.numero).select('numero'))
+      return q(db.from('rifa_tickets').update(c).eq('rifa_id', t.rifa_id).eq('numero', t.numero).select('numero'))
         .then(function (f) { if (!f.length) throw new Error('No se guardó el cambio. Actualiza la página.'); });
     }
   });
@@ -40,7 +48,7 @@
   /* =================================================================
      VISTA DEL EQUIPO
      ================================================================= */
-  var E = { yo: null, tab: 'generar', tickets: [] };
+  var E = { yo: null, tab: 'generar', tickets: [], equipo: [] };
   var caja = $('#vistaEquipo');
 
   function completo(t) { return Object.assign({}, t, { nombre: T.nombre(t.nombres + ' ' + t.apellidos) }); }
@@ -55,7 +63,7 @@
   function traer() { return D.tickets().then(function (l) { E.tickets = l; }); }
 
   function login(aviso) {
-    caja.innerHTML = '<form class="card rf-login" novalidate><h1>Equipo RUMBO</h1><p>Entra con el mismo correo y contraseña del panel.</p>' +
+    caja.innerHTML = '<form class="card rf-login" novalidate><h1>Generador de tickets</h1><p>Solo para el equipo RUMBO. Entra con el mismo correo y contraseña del panel.</p>' +
       '<div class="campo"><label class="rf-label" for="e-correo">Correo</label><input class="form-input" id="e-correo" type="email" autocomplete="username"></div>' +
       '<div class="campo"><label class="rf-label" for="e-clave">Contraseña</label><input class="form-input" id="e-clave" type="password" autocomplete="current-password"></div>' +
       '<button class="btn btn-primary btn-lg btn-block" type="submit">Entrar</button><p class="rf-error" role="alert"' + (aviso ? '' : ' hidden') + '>' + esc(aviso || '') + '</p></form>';
@@ -70,11 +78,11 @@
 
   function abrirEquipo(yo) {
     E.yo = yo;
-    return traer().then(function () {
+    return Promise.all([traer(), D.equipo().then(function (l) { E.equipo = l; })]).then(function () {
       var coord = yo.es_coordinador || yo.es_admin;
       caja.innerHTML = '<div class="rf-cab"><h1>Tickets de la rifa</h1><span class="quien">' + esc(yo.nombre) + '</span><button class="btn btn-line btn-sm" type="button" id="salir">Salir</button></div>' +
         '<div class="rf-tabs"><button type="button" data-t="generar">Generar</button><button type="button" data-t="tickets">Base de datos</button><button type="button" data-t="importar">Importar</button>' + (coord ? '<button type="button" data-t="evento">Evento</button>' : '') + '</div><div id="eCuerpo"></div>';
-      $('#salir').onclick = function () { D.salir().then(function () { E.yo = null; E.tickets = []; login(); }); };
+      $('#salir').onclick = function () { D.salir().then(function () { E.yo = null; E.tickets = []; E.equipo = []; E.tab = 'generar'; login(); }); };
       $$('.rf-tabs button', caja).forEach(function (b) { b.onclick = function () { E.tab = b.dataset.t; pintarTab(); window.scrollTo(0, 0); }; });
       pintarTab();
     });
@@ -91,6 +99,18 @@
     var v = E.tickets.map(function (t) { return t[campo]; }).concat(extra || []).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
     return '<datalist id="' + id + '">' + v.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>';
   }
+  // Lista de promotores: integrantes activos del equipo (panel, Equipo)
+  function promotores(elegido) {
+    var l = E.equipo.map(function (m) { return m.nombre; });
+    if (l.indexOf(elegido) < 0) l.unshift(elegido);
+    return l.map(function (n) { return '<option value="' + esc(n) + '"' + (n === elegido ? ' selected' : '') + '>' + esc(n || 'Sin dato') + '</option>'; }).join('');
+  }
+  // La hoja dice "Sheyla": si solo una persona del equipo se llama así, se guarda su nombre completo
+  function norma(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
+  function promotorDeHoja(x) {
+    var b = norma(x), l = E.equipo.filter(function (m) { var n = norma(m.nombre); return b && (n === b || n.indexOf(b + ' ') === 0); });
+    return l.length === 1 ? l[0].nombre : x;
+  }
   var AREAS = ['General', 'Comunicaciones y Marketing', 'Finanzas', 'Operaciones y Proyectos', 'Gestión de Aprendizaje'];
   function ultimo(k, v) { // recuerda el área en este navegador
     try { if (v != null) localStorage.setItem('rumbo-rifa-' + k, v); return localStorage.getItem('rumbo-rifa-' + k); } catch (e) { return null; }
@@ -103,9 +123,9 @@
       '<div class="campo"><label class="rf-label" for="g-red">Instagram o Facebook</label><input class="form-input" id="g-red" maxlength="80" autocomplete="off" placeholder="Opcional"></div></div>' +
       '<div class="campo"><label class="rf-label" for="g-can">Cantidad de tickets</label><div class="rf-cant"><button type="button" data-d="-1" aria-label="Quitar uno">−</button><input class="form-input" id="g-can" inputmode="numeric" value="1" maxlength="3"><button type="button" data-d="1" aria-label="Agregar uno">+</button></div></div>' +
       '<div class="campo"><label class="rf-label" for="g-pago">Transferencia</label><select class="form-select" id="g-pago"><option>YAPE</option><option>PLIN</option><option>EFECTIVO</option><option>BANCO</option><option value="">Aún no paga</option></select></div>' +
-      '<div class="grid2"><div class="campo"><label class="rf-label" for="g-prom">Vendido por (promotor)</label><input class="form-input" id="g-prom" list="l-prom" maxlength="80" autocomplete="off" value="' + esc(R.primerNombre(E.yo.nombre)) + '">' + sugerir('l-prom', 'promotor') + '</div>' +
-      '<div class="campo"><label class="rf-label" for="g-area">Área</label><input class="form-input" id="g-area" list="l-area" maxlength="80" autocomplete="off" value="' + esc(ultimo('area') || 'General') + '">' + sugerir('l-area', 'area', AREAS) + '</div></div>' +
-      '<div class="campo"><label class="rf-label" for="g-fecha">Fecha de venta</label><input class="form-input" id="g-fecha" type="date" value="' + R.F.hoy() + '"></div>' +
+      '<div class="campo"><label class="rf-label" for="g-prom">Vendido por (promotor)</label><select class="form-select" id="g-prom">' + promotores(E.yo.nombre) + '</select></div>' +
+      '<div class="grid2"><div class="campo"><label class="rf-label" for="g-area">Área</label><input class="form-input" id="g-area" list="l-area" maxlength="80" autocomplete="off" value="' + esc(ultimo('area') || 'General') + '">' + sugerir('l-area', 'area', AREAS) + '</div>' +
+      '<div class="campo"><label class="rf-label" for="g-fecha">Fecha de venta</label><input class="form-input" id="g-fecha" type="date" value="' + R.F.hoy() + '"></div></div>' +
       '<details class="rf-mas"><summary>Elegir el número</summary><div class="campo"><input class="form-input" id="g-desde" inputmode="numeric" maxlength="6" aria-label="Número del primer ticket" placeholder="' + T.numero(siguiente()) + '"><div class="ayuda">Si son varios, siguen en orden desde este. Para pasar todas las ventas de tu hoja, usa Importar.</div></div></details>' +
       '<div class="rf-total"><span>Total</span><strong id="g-total"></strong></div>' +
       '<button class="btn btn-primary btn-lg btn-block" type="submit">Generar tickets</button><p class="rf-error" role="alert" hidden></p></form>' +
@@ -137,7 +157,7 @@
       var tel = $('#g-wsp').value.replace(/\D/g, '');
       if ($('#g-nom').value.trim().length < 2) { mal('Escribe los nombres.'); return $('#g-nom').focus(); }
       if ($('#g-ape').value.trim().length < 2) { mal('Escribe los apellidos.'); return $('#g-ape').focus(); }
-      if (!$('#g-prom').value.trim()) { mal('Escribe quién vendió el ticket.'); return $('#g-prom').focus(); }
+      if (!$('#g-prom').value.trim()) { mal('Elige quién vendió el ticket.'); return $('#g-prom').focus(); }
       if (tel && tel.length < 9) { mal('El celular debe tener 9 dígitos.'); return $('#g-wsp').focus(); }
       err.hidden = true; ocupado(b, true);
       D.rpc('rifa_generar', { p: { nombres: $('#g-nom').value.trim(), apellidos: $('#g-ape').value.trim(), whatsapp: tel, red_social: $('#g-red').value.trim(), promotor: $('#g-prom').value.trim(), area: $('#g-area').value.trim(), fecha_venta: $('#g-fecha').value, cantidad: cantidad(), estado: pago ? 'pagado' : 'pendiente', metodo_pago: pago, desde: desde() || '' } })
@@ -177,7 +197,6 @@
     c.innerHTML = '<div class="rf-kpis"></div><div class="rf-filtros"><input class="form-input" id="t-q" type="search" placeholder="Buscar por orden, nombre, celular o promotor" aria-label="Buscar tickets">' +
       '<select class="form-select" id="t-e" aria-label="Estado"><option value="">Todos los estados</option><option value="pagado">Pagados</option><option value="pendiente">Pago pendiente</option><option value="anulado">Anulados</option></select>' +
       '<button class="btn btn-line" type="button" id="t-csv"><i class="ti ti-table-export" aria-hidden="true"></i> Exportar</button></div><div class="rf-tabla-w"></div>';
-    function norma(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
     function lista() {
       var b = norma($('#t-q').value.trim()), e = $('#t-e').value;
       return E.tickets.filter(function (t) { return (!e || t.estado === e) && (!b || norma(T.numero(t.numero) + ' ' + t.nombres + ' ' + t.apellidos + ' ' + t.whatsapp + ' ' + t.promotor + ' ' + t.area).indexOf(b) >= 0); });
@@ -190,8 +209,8 @@
       var l = lista(), max = 200;
       kpis();
       $('.rf-tabla-w', c).innerHTML = !l.length ? '<div class="rf-vacio">' + (E.tickets.length ? 'Ningún ticket coincide con la búsqueda.' : 'Todavía no hay tickets. Crea el primero en Generar.') + '</div>' :
-        '<table class="rf-tabla"><thead><tr><th>Promotor</th><th>Área</th><th>Fecha venta</th><th>Orden</th><th>Apellidos</th><th>Nombres</th><th>Nro cel</th><th>Instagram/Facebook</th><th>Transferencia</th><th>Estado</th><th></th></tr></thead><tbody>' + l.slice(0, max).map(function (t) {
-          return '<tr data-n="' + t.numero + '"><td class="c-prom"><span class="solo-cel">Vendido por </span>' + esc(t.promotor) + '</td><td class="c-pc">' + esc(t.area) + '</td><td class="c-pc">' + fecha(t.fecha_venta) + '</td><td class="n">' + T.numero(t.numero) + '</td><td class="c-ape">' + esc(t.apellidos) + '</td><td class="c-nom">' + esc(t.nombres) + '</td><td class="c-pc">' + esc(t.whatsapp) + '</td><td class="c-pc">' + esc(t.red_social) + '</td><td class="c-pc">' + esc(t.metodo_pago) + '</td>' +
+        '<table class="rf-tabla"><thead><tr><th>Promotor</th><th class="c-pc">Área</th><th class="c-pc">Fecha venta</th><th>Orden</th><th>Apellidos</th><th>Nombres</th><th class="c-pc">Nro cel</th><th class="c-pc c-red">Instagram/Facebook</th><th class="c-pc">Transferencia</th><th>Estado</th><th></th></tr></thead><tbody>' + l.slice(0, max).map(function (t) {
+          return '<tr data-n="' + t.numero + '"><td class="c-prom"><span class="solo-cel">Vendido por </span>' + esc(t.promotor) + '</td><td class="c-pc">' + esc(t.area) + '</td><td class="c-pc">' + fecha(t.fecha_venta) + '</td><td class="n">' + T.numero(t.numero) + '</td><td class="c-ape">' + esc(t.apellidos) + '</td><td class="c-nom">' + esc(t.nombres) + '</td><td class="c-pc">' + esc(t.whatsapp) + '</td><td class="c-pc c-red">' + esc(t.red_social) + '</td><td class="c-pc">' + esc(t.metodo_pago) + '</td>' +
             '<td class="c-estado"><select class="form-select" aria-label="Estado del ticket ' + T.numero(t.numero) + '">' + [['pagado', 'Pagado'], ['pendiente', 'Pendiente'], ['anulado', 'Anulado']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === t.estado ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td>' +
             '<td class="c-acc"><div class="rf-acc"><button type="button" data-a="ver" aria-label="Ver ticket y QR" title="Ver ticket y QR"><i class="ti ti-qrcode" aria-hidden="true"></i></button><button type="button" data-a="editar" aria-label="Corregir datos" title="Corregir datos"><i class="ti ti-pencil" aria-hidden="true"></i></button>' +
             (t.estado !== 'anulado' ? '<a target="_blank" rel="noopener" href="' + esc(wsp(deCompra(t))) + '" aria-label="Enviar por WhatsApp" title="Enviar por WhatsApp"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i></a>' : '') + '</div></td></tr>';
@@ -237,6 +256,7 @@
   }
   function editarTicket(t, listo) {
     var d = dialogo('<form novalidate><h2>Corregir ticket N° ' + T.numero(t.numero) + '</h2>' + '<div class="rf-campos">' + [['nombres', 'Nombres'], ['apellidos', 'Apellidos'], ['whatsapp', 'Nro. de celular'], ['red_social', 'Instagram o Facebook'], ['promotor', 'Vendido por (promotor)'], ['area', 'Área'], ['fecha_venta', 'Fecha de venta'], ['metodo_pago', 'Transferencia']].map(function (x) {
+      if (x[0] === 'promotor') return '<div class="campo"><label class="rf-label" for="m-promotor">' + x[1] + '</label><select class="form-select" id="m-promotor">' + promotores(t.promotor) + '</select></div>';
       return '<div class="campo"><label class="rf-label" for="m-' + x[0] + '">' + x[1] + '</label><input class="form-input" id="m-' + x[0] + '" maxlength="' + (x[0] === 'metodo_pago' ? 40 : 80) + '"' + (x[0] === 'fecha_venta' ? ' type="date"' : '') + ' value="' + esc(t[x[0]]) + '"></div>';
     }).join('') + '</div><p class="rf-error" role="alert" hidden></p><div class="btns"><button class="btn btn-primary" type="submit">Guardar</button><button class="btn btn-line" type="button" data-cerrar>Cancelar</button></div></form>');
     $('form', d).onsubmit = function (e) {
@@ -266,7 +286,7 @@
       orden.forEach(function (k, j) { if (k) f[k] = c[j] || ''; });
       if (!f.nombres && !f.apellidos) return;                                             // número libre, aún sin vender
       var n = f.numero.replace(/[^0-9]/g, ''), d = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/.exec(f.fecha_venta), e = '';
-      f.numero = Number(n); f.whatsapp = f.whatsapp.replace(/\D/g, '');
+      f.numero = Number(n); f.whatsapp = f.whatsapp.replace(/\D/g, ''); f.promotor = promotorDeHoja(f.promotor);
       if (!n || n.length > 6 || !f.numero) e = 'el orden no es un número válido';
       else if (vistos[f.numero]) e = 'el orden ' + f.numero + ' está repetido';
       else if (!f.nombres || !f.apellidos) e = 'falta el nombre o el apellido';
@@ -338,7 +358,7 @@
      Arranque
      ================================================================= */
   $('#bannerDemo').hidden = !R.demo;
-  if (!R.demo && !R.cliente) { caja.innerHTML = '<div class="alert alert-r">No pudimos conectar con la base de datos. Revisa tu internet y vuelve a cargar la página.</div>'; return; }
+  if (!R.demo && !db) { caja.innerHTML = '<div class="alert alert-r">No pudimos conectar con la base de datos. Revisa tu internet y vuelve a cargar la página.</div>'; return; }
   C.cargarEvento().catch(function (e) { console.warn('Rifa:', e.message); }).then(function () { return D.sesion(); })
     .then(function (yo) { return yo ? abrirEquipo(yo) : login(); }).catch(function (e) { login(e.message); });
 })();

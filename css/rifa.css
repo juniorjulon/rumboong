@@ -97,6 +97,7 @@ section[id] { scroll-margin-top: 60px; }
 .rf-login h1, .rf-cab h1 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
 .rf-login p { font-size: 14.5px; color: var(--ink-soft); margin: 6px 0 20px; line-height: 1.55; }
 .rf-equipo .form-input, .rf-equipo .form-select { font-size: 16px; min-height: 46px; }
+.rf-equipo .grid2 { row-gap: 0; }
 .rf-equipo .campo .ayuda { font-size: 13px; }
 .rf-cab { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; margin-bottom: 18px; }
 .rf-cab h1 { margin-right: auto; }
@@ -144,11 +145,15 @@ section[id] { scroll-margin-top: 60px; }
 .rf-evento h2 { font-size: 18px; font-weight: 700; margin: 26px 0 4px; }
 .rf-evento h2 + p { font-size: 14px; color: var(--ink-soft); margin-bottom: 14px; line-height: 1.55; }
 
-.rf-modal { border: 0; border-radius: var(--r-md); padding: 22px; width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 24px); margin: auto; }
+.rf-modal { border: 0; border-radius: var(--r-md); padding: 22px; width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); margin: auto; }
 .rf-modal::backdrop { background: rgba(0, 29, 54, .6); }
 .rf-modal h2 { font-size: 20px; font-weight: 800; margin-bottom: 14px; }
 .rf-modal .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
+/* tablet: sin Área, Fecha, celular ni red social, para que Estado y los botones queden a la vista */
+@media (max-width: 1360px) { .rf-tabla .c-red { display: none; } }
+@media (max-width: 1200px) { .rf-tabla .c-pc { display: none; } }
+@media (max-width: 800px) { .rf-tabla th, .rf-tabla td { padding-left: 6px; padding-right: 6px; } .rf-tabla .rf-acc { gap: 4px; } }
 @media (max-width: 860px) {
   .rf-hero-in { grid-template-columns: minmax(0, 1fr); }
   .rf-gen { grid-template-columns: minmax(0, 1fr); }
@@ -163,7 +168,8 @@ section[id] { scroll-margin-top: 60px; }
   .rf-comprar-btns, .rf-comprar-btns .btn { width: 100%; }
   .rf-cab .quien { display: none; }
   .rf-tabs { overflow-x: auto; }
-  .rf-tabs button { flex: none; padding: 12px 10px; }
+  .rf-tabs { gap: 0; justify-content: space-between; }
+  .rf-tabs button { flex: none; padding: 12px 6px; font-size: 14px; min-height: 46px; }
   /* la tabla se vuelve lista */
   .rf-tabla:not(.fija) thead { display: none; }
   .rf-tabla:not(.fija) tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 14px; border-bottom: 1px solid var(--line); }
@@ -179,3 +185,24 @@ section[id] { scroll-margin-top: 60px; }
   .rf-acc button, .rf-acc a { width: 46px; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation-duration: .01ms !important; transition: none !important; } }
+
+/* ── Pantallas táctiles: nada menor de 44 px, y letra de 16 px para que el iPhone no agrande la página al escribir ── */
+.topbar .logo { flex: none; }
+.rf-modal .form-input, .rf-modal .form-select { font-size: 16px; min-height: 46px; }
+@media (pointer: coarse) {
+  .topbar .logo, .topbar .nav-cta, .topbar .nav-links a, .rf-cab .btn, .rf-modal .btn, .rf-qr .btn, .rf-ticket .btn, .footer .f-links a { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .rf-mas summary { padding: 12px 0; }
+  .rf-importar textarea, .rf-tabla .form-select { font-size: 16px; }
+  .rf-tabla .form-select { width: 146px; min-height: 44px; }
+  .rf-acc button, .rf-acc a { width: 46px; height: 44px; }
+}
+@media (max-width: 400px) {
+  .topbar { gap: 10px; }
+  .rf-cab h1 { font-size: 22px; }
+  .rf-tabs button { font-size: 13px; padding: 12px 3px; }
+  .rf-modos button { font-size: 13px; gap: 5px; }
+  .rf-modos button i { font-size: 16px; }
+  .topbar .logo img { width: 92px; }
+  .topbar .nav-cta { font-size: 12.5px; padding-left: 12px; padding-right: 12px; white-space: normal; text-align: center; line-height: 1.2; }
+  .rf-qr { flex-wrap: wrap; }
+}

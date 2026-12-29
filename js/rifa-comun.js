@@ -40,12 +40,12 @@
   };
 
   var DEMO = (function () {
-    var K = 'rumbo-rifa-demo-3', d = null;
+    var K = 'rumbo-rifa-demo-4', d = null;
     function clave(p) { var s = p, abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; for (var i = 0; i < 11; i++) s += abc[Math.floor(Math.random() * 31)]; return s; }
     function guardar() { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } }
     function agregar(p, n) {
       var compra = clave('C'), out = [];
-      for (var i = 0; i < p.cantidad; i++) out.push({ numero: n + i, codigo: clave('T'), compra: compra, nombres: p.nombres, apellidos: p.apellidos, whatsapp: String(p.whatsapp || '').replace(/\D/g, ''), red_social: p.red_social || '', promotor: p.promotor || '', area: p.area || '', fecha_venta: p.fecha_venta || R.F.hoy(), estado: p.estado, metodo_pago: p.metodo_pago, creado_por: 'demo', miembros: { nombre: 'Equipo RUMBO' } });
+      for (var i = 0; i < p.cantidad; i++) out.push({ numero: n + i, codigo: clave('T'), compra: compra, nombres: p.nombres, apellidos: p.apellidos, whatsapp: String(p.whatsapp || '').replace(/\D/g, ''), red_social: p.red_social || '', promotor: p.promotor || '', area: p.area || '', fecha_venta: p.fecha_venta || R.F.hoy(), estado: p.estado, metodo_pago: p.metodo_pago, creado_por: 'd0', miembros: { nombre: 'Junior Julón' } });
       d.tickets = d.tickets.concat(out).sort(function (a, b) { return a.numero - b.numero; });
       guardar();
       return out;
@@ -53,9 +53,9 @@
     try { d = JSON.parse(localStorage.getItem(K)); } catch (e) { /* sin almacenamiento */ }
     if (!d || !d.tickets) {
       d = { evento: JSON.parse(JSON.stringify(RESPALDO)), tickets: [] };
-      agregar({ nombres: 'María Elena', apellidos: 'García Quispe', whatsapp: '900000001', red_social: 'maria.ejemplo', promotor: 'Sheyla', area: 'General', cantidad: 3, estado: 'pagado', metodo_pago: 'YAPE' }, 200001);
-      agregar({ nombres: 'José Luis', apellidos: 'Núñez Ramos', whatsapp: '900000002', promotor: 'Junior', area: 'Finanzas', cantidad: 1, estado: 'pendiente', metodo_pago: '' }, 200004);
-      agregar({ nombres: 'Ana Lucía', apellidos: 'Torres Vega', whatsapp: '900000003', promotor: 'Sheyla', area: 'General', cantidad: 2, estado: 'pagado', metodo_pago: 'PLIN' }, 200005);
+      agregar({ nombres: 'María Elena', apellidos: 'García Quispe', whatsapp: '900000001', red_social: 'maria.ejemplo', promotor: 'Sheyla Campos', area: 'General', cantidad: 3, estado: 'pagado', metodo_pago: 'YAPE' }, 200001);
+      agregar({ nombres: 'José Luis', apellidos: 'Núñez Ramos', whatsapp: '900000002', promotor: 'Junior Julón', area: 'Finanzas', cantidad: 1, estado: 'pendiente', metodo_pago: '' }, 200004);
+      agregar({ nombres: 'Ana Lucía', apellidos: 'Torres Vega', whatsapp: '900000003', promotor: 'Sheyla Campos', area: 'General', cantidad: 2, estado: 'pagado', metodo_pago: 'PLIN' }, 200005);
     }
     function norma(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
     function coincide(b, t) { var p = norma(t).split(' '); return norma(b).length >= 2 && norma(b).split(' ').every(function (x) { return p.indexOf(x) >= 0; }); }
@@ -86,7 +86,7 @@
           if (hay[f.numero]) return;
           var k = norma(f.nombres) + '|' + norma(f.apellidos) + '|' + f.whatsapp;
           compras[k] = compras[k] || clave('C');
-          out.push(Object.assign({}, f, { miembros: { nombre: 'Equipo RUMBO' }, codigo: clave('T'), compra: compras[k], estado: f.metodo_pago ? 'pagado' : 'pendiente', fecha_venta: f.fecha_venta || R.F.hoy() }));
+          out.push(Object.assign({}, f, { miembros: { nombre: 'Junior Julón' }, codigo: clave('T'), compra: compras[k], estado: f.metodo_pago ? 'pagado' : 'pendiente', fecha_venta: f.fecha_venta || R.F.hoy() }));
         });
         d.tickets = d.tickets.concat(out).sort(function (a, b) { return a.numero - b.numero; });
         guardar();
@@ -100,10 +100,12 @@
         guardar();
       }
     };
-    var yo = { id: 'demo', nombre: 'Equipo RUMBO', es_coordinador: true };
+    var equipo = ['Junior Julón', 'Sheyla Campos', 'Mariana Martínez'].map(function (n, i) { return { id: 'd' + i, nombre: n }; });
+    var yo = { id: 'd0', nombre: 'Junior Julón', es_coordinador: true };
     return {
       rpc: function (n, p) { return new Promise(function (ok) { ok(fn[n](p || {})); }); },
-      sesion: function () { return Promise.resolve(yo); }, entrar: function () { return Promise.resolve(yo); }, salir: function () { return Promise.resolve(); },
+      equipo: function () { return Promise.resolve(equipo); },
+      sesion: function () { return Promise.resolve(null); }, entrar: function () { return Promise.resolve(yo); }, salir: function () { return Promise.resolve(); },
       tickets: function () { return Promise.resolve(d.tickets.slice()); },
       cambiar: function (t, c) { Object.assign(d.tickets.find(function (x) { return x.numero === t.numero; }), c); guardar(); return Promise.resolve(); }
     };

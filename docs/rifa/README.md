@@ -1,7 +1,7 @@
 # Tickets virtuales de la rifa
 
 - **Compradores:** `rumbo.org.pe/rifa.html`. Buscan por número, por nombres y apellidos, o con el QR.
-- **Equipo:** `rumbo.org.pe/rifa-equipo.html`. Es una página aparte, sin enlaces desde la web pública. Se llega desde el panel, en **Rifa**, o escribiendo la dirección. Pide el mismo correo y contraseña del panel.
+- **Equipo:** `rumbo.org.pe/rifa-equipo.html`. Es una página aparte, sin enlaces desde la web pública. Se llega desde el panel, en **Rifa**, o escribiendo la dirección. Pide el mismo correo y contraseña del panel cada vez que se abre en una pestaña nueva, aunque el panel ya esté abierto. La sesión termina al cerrar la pestaña o con **Salir**.
 - **Práctica:** agrega `?demo=1` a cualquiera de las dos direcciones. Los tickets son de ejemplo y se guardan solo en tu navegador.
 
 ## Instalación (una sola vez)
@@ -13,7 +13,7 @@
 ## Uso del equipo
 
 - **Generar:** llena los datos de la venta. El QR se crea solo. Los números salen en orden desde 200001 y nunca se repiten, aunque dos personas generen a la vez.
-- **Importar:** copia las filas de tu hoja de ventas y pégalas. Cada fila se vuelve un ticket con su QR y conserva su orden. Hazlo antes de generar tickets nuevos, porque el sistema sigue desde el número más alto. Si vuelves a pegar la hoja completa, solo entran las filas nuevas. Una fila sin transferencia queda como pago pendiente.
+- **Importar:** copia las filas de tu hoja de ventas y pégalas. Cada fila se vuelve un ticket con su QR y conserva su orden. Hazlo antes de generar tickets nuevos, porque el sistema sigue desde el número más alto. Si vuelves a pegar la hoja completa, solo entran las filas nuevas. Una fila sin transferencia queda como pago pendiente. Si la hoja dice solo "Sheyla" y hay una única Sheyla en el equipo, se guarda su nombre completo.
 - **Enviar por WhatsApp:** abre el chat con el mensaje listo y un enlace con todos los tickets de esa compra.
 - **Base de datos:** tiene las mismas columnas de tu hoja, más el estado. Busca, corrige datos, cambia el estado (pagado, pendiente, anulado), descarga el ticket o el QR y exporta a Excel.
 - **Evento (solo coordinación):** fecha, hora, aporte y números ganadores. Un ganador debe ser un ticket pagado. El cambio se ve en la web y en los tickets que se abran desde ese momento. Las imágenes ya descargadas no cambian.
@@ -24,7 +24,7 @@ Solo integrantes activos con cuenta en el panel. La base de datos rechaza a cual
 
 Para dar acceso a un promotor nuevo: panel, **Equipo**, **Agregar integrante**. Desmarca "Asesor" y "Aparece en la web", guarda, vuelve a **Editar** y toca **Crear acceso al panel**. Ten en cuenta que toda cuenta activa puede ver y corregir la lista completa de compradores, con sus celulares.
 
-Cada ticket guarda dos datos de la venta: el promotor, que se llena con el nombre de quien inició sesión y se puede cambiar, y la cuenta que lo registró, que no se puede cambiar.
+Cada ticket guarda dos datos de la venta: el promotor, que se elige de la lista de integrantes activos del panel (sale marcado quien inició sesión), y la cuenta que lo registró, que no se puede cambiar.
 
 ## Qué ve cada persona
 
