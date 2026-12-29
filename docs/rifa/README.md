@@ -1,0 +1,40 @@
+# Tickets virtuales de la rifa
+
+- **Compradores:** `rumbo.org.pe/rifa.html`. Buscan por número, por nombres y apellidos, o con el QR.
+- **Equipo:** `rumbo.org.pe/rifa-equipo.html`. Es una página aparte, sin enlaces desde la web pública. Se llega desde el panel, en **Rifa**, o escribiendo la dirección. Pide el mismo correo y contraseña del panel.
+- **Práctica:** agrega `?demo=1` a cualquiera de las dos direcciones. Los tickets son de ejemplo y se guardan solo en tu navegador.
+
+## Instalación (una sola vez)
+
+1. En Supabase abre **SQL Editor**, crea una consulta nueva, pega todo `supabase/sql/04_rifa.sql` y toca **Run**. Debe decir "Success. No rows returned". Usa las tablas del sistema de asesorías, así que `01_estructura.sql` ya debe estar ejecutado.
+2. Sube al repositorio los archivos de esta carpeta, respetando sus rutas.
+3. Entra a `rifa-equipo.html`, genera un ticket de prueba y escanéalo con tu celular. Después cámbialo a **Anulado**: su número no se vuelve a usar.
+
+## Uso del equipo
+
+- **Generar:** llena los datos de la venta. El QR se crea solo. Los números salen en orden desde 200001 y nunca se repiten, aunque dos personas generen a la vez.
+- **Importar:** copia las filas de tu hoja de ventas y pégalas. Cada fila se vuelve un ticket con su QR y conserva su orden. Hazlo antes de generar tickets nuevos, porque el sistema sigue desde el número más alto. Si vuelves a pegar la hoja completa, solo entran las filas nuevas. Una fila sin transferencia queda como pago pendiente.
+- **Enviar por WhatsApp:** abre el chat con el mensaje listo y un enlace con todos los tickets de esa compra.
+- **Base de datos:** tiene las mismas columnas de tu hoja, más el estado. Busca, corrige datos, cambia el estado (pagado, pendiente, anulado), descarga el ticket o el QR y exporta a Excel.
+- **Evento (solo coordinación):** fecha, hora, aporte y números ganadores. Un ganador debe ser un ticket pagado. El cambio se ve en la web y en los tickets que se abran desde ese momento. Las imágenes ya descargadas no cambian.
+
+## Quién puede generar tickets
+
+Solo integrantes activos con cuenta en el panel. La base de datos rechaza a cualquier otra persona, aunque conozca la dirección de la página. Un comprador solo puede buscar.
+
+Para dar acceso a un promotor nuevo: panel, **Equipo**, **Agregar integrante**. Desmarca "Asesor" y "Aparece en la web", guarda, vuelve a **Editar** y toca **Crear acceso al panel**. Ten en cuenta que toda cuenta activa puede ver y corregir la lista completa de compradores, con sus celulares.
+
+Cada ticket guarda dos datos de la venta: el promotor, que se llena con el nombre de quien inició sesión y se puede cambiar, y la cuenta que lo registró, que no se puede cambiar.
+
+## Qué ve cada persona
+
+| Búsqueda | Nombre que aparece |
+|---|---|
+| Por número o por nombre | Corto: María G. Q. |
+| Con el QR o el enlace que envía el equipo | Completo |
+
+El WhatsApp del comprador solo lo ve el equipo.
+
+## Próxima rifa
+
+En Supabase, tabla `rifas`: pon `activa` en `false` a la actual y agrega una fila nueva con `activa` en `true`. Los tickets anteriores se conservan y la numeración empieza en `numero_inicial`.

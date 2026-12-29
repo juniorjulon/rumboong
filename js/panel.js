@@ -219,7 +219,8 @@
     $('#nav').innerHTML = VISTAS.filter(function (v) { return v.ver(); }).map(function (v) {
       var badge = v.id === 'reservas' && S.porVerificar ? ' <span class="cuenta">' + S.porVerificar + '</span>' : '';
       return '<a href="#' + v.id + '" class="' + (S.ruta === v.id ? 'on' : '') + '"><i class="ti ' + v.i + '" aria-hidden="true"></i>' + esc(v.t) + badge + '</a>';
-    }).join('');
+    }).join('') +
+      '<a href="rifa-equipo.html"><i class="ti ti-ticket" aria-hidden="true"></i>Rifa</a>';   // página aparte
   }
 
   function navegar() {

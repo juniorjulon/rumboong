@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Generador de tickets | Equipo RUMBO</title>
+<link rel="icon" href="assets/logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,600;1,800&family=Open+Sans:wght@300;400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.24.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="css/asesorias.css?v=2">
+<link rel="stylesheet" href="css/rifa.css?v=1">
+</head>
+<body>
+<!-- Página privada del equipo. No la enlaces desde las páginas públicas. -->
+<div class="rf-demo" id="bannerDemo" hidden>Demostración con datos de ejemplo. La página real pide correo y contraseña.</div>
+
+<header class="topbar">
+  <a class="logo" href="panel.html" aria-label="RUMBO, ir al panel"><img src="assets/rifa/logo-blanco.svg" alt="RUMBO" width="112" height="30"></a>
+  <a class="nav-cta" href="rifa.html" target="_blank" rel="noopener">Ver página de compradores</a>
+</header>
+
+<main id="vistaEquipo" class="rf-equipo"><div class="cargando">Cargando</div></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="js/rumbo-config.js?v=2"></script>
+<script src="js/rumbo-comun.js?v=2"></script>
+<script src="js/vendor/qrcode-generator.js?v=1"></script>
+<script src="js/rifa-ticket.js?v=1"></script>
+<script src="js/rifa-comun.js?v=1"></script>
+<script src="js/rifa-equipo.js?v=1"></script>
+</body>
+</html>

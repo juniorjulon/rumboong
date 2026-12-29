@@ -1,0 +1,171 @@
+/* =====================================================================
+   RUMBO · Rifa: lo que comparten rifa.html (compradores) y
+   rifa-equipo.html (generador). Los datos viven en Supabase
+   (supabase/sql/04_rifa.sql). Con ?demo=1 se guardan solo en el navegador.
+   ===================================================================== */
+(function () {
+  'use strict';
+  var R = window.RUMBO, T = window.RifaTicket, esc = R.esc;
+  var $ = function (s, c) { return (c || document).querySelector(s); };
+
+  // Se muestra mientras responde la base de datos, o si no responde.
+  var RESPALDO = {
+    nombre: 'Rifa solidaria 2026', lema: 'Este boleto puede cambiar un rumbo',
+    fecha: '2026-12-31', hora: '', canal: 'Instagram', cuenta: '@rumbo.ong',
+    canal_url: 'https://www.instagram.com/rumbo.ong/', precio: 5,
+    premios: [
+      { puesto: 1, nombre: 'Vaso Fluye Cup Pro', detalle: '590 ml', imagen: 'assets/rifa/premio-1.png', ganador: null },
+      { puesto: 2, nombre: 'Power Bank Xiaomi', detalle: '20000 mAh', imagen: 'assets/rifa/premio-2.png', ganador: null },
+      { puesto: 3, nombre: 'Audífonos HONOR', detalle: 'Choice Earbuds X7 Lite', imagen: 'assets/rifa/premio-3.png', ganador: null }
+    ]
+  };
+  var ESTADO = { pagado: 'Pagado', pendiente: 'Pago pendiente', anulado: 'Anulado' };
+  var C = { rifa: RESPALDO };   // C.rifa: la rifa activa
+
+  /* =================================================================
+     Datos: Supabase, o el navegador en modo demostración
+     ================================================================= */
+  function falla(m) {
+    m = String(m || '');
+    if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sin conexión. Revisa tu internet e intenta de nuevo.';
+    if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+    if (/could not find the function|does not exist|schema cache/i.test(m)) return 'La rifa aún no está conectada a la base de datos. Falta ejecutar 04_rifa.sql en Supabase.';
+    if (/row-level security|permission denied/i.test(m)) return 'No tienes permiso para hacer esto.';
+    return m;
+  }
+  function q(p) { return p.then(function (r) { if (r.error) throw new Error(falla(r.error.message)); return r.data; }); }
+
+  var NUBE = {
+    rpc: function (n, p) { return R.rpc(n, p).catch(function (e) { throw new Error(falla(e.message)); }); }
+  };
+
+  var DEMO = (function () {
+    var K = 'rumbo-rifa-demo-3', d = null;
+    function clave(p) { var s = p, abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; for (var i = 0; i < 11; i++) s += abc[Math.floor(Math.random() * 31)]; return s; }
+    function guardar() { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } }
+    function agregar(p, n) {
+      var compra = clave('C'), out = [];
+      for (var i = 0; i < p.cantidad; i++) out.push({ numero: n + i, codigo: clave('T'), compra: compra, nombres: p.nombres, apellidos: p.apellidos, whatsapp: String(p.whatsapp || '').replace(/\D/g, ''), red_social: p.red_social || '', promotor: p.promotor || '', area: p.area || '', fecha_venta: p.fecha_venta || R.F.hoy(), estado: p.estado, metodo_pago: p.metodo_pago, creado_por: 'demo', miembros: { nombre: 'Equipo RUMBO' } });
+      d.tickets = d.tickets.concat(out).sort(function (a, b) { return a.numero - b.numero; });
+      guardar();
+      return out;
+    }
+    try { d = JSON.parse(localStorage.getItem(K)); } catch (e) { /* sin almacenamiento */ }
+    if (!d || !d.tickets) {
+      d = { evento: JSON.parse(JSON.stringify(RESPALDO)), tickets: [] };
+      agregar({ nombres: 'María Elena', apellidos: 'García Quispe', whatsapp: '900000001', red_social: 'maria.ejemplo', promotor: 'Sheyla', area: 'General', cantidad: 3, estado: 'pagado', metodo_pago: 'YAPE' }, 200001);
+      agregar({ nombres: 'José Luis', apellidos: 'Núñez Ramos', whatsapp: '900000002', promotor: 'Junior', area: 'Finanzas', cantidad: 1, estado: 'pendiente', metodo_pago: '' }, 200004);
+      agregar({ nombres: 'Ana Lucía', apellidos: 'Torres Vega', whatsapp: '900000003', promotor: 'Sheyla', area: 'General', cantidad: 2, estado: 'pagado', metodo_pago: 'PLIN' }, 200005);
+    }
+    function norma(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+    function coincide(b, t) { var p = norma(t).split(' '); return norma(b).length >= 2 && norma(b).split(' ').every(function (x) { return p.indexOf(x) >= 0; }); }
+    function corto(t) { return t.nombres.trim().split(/\s+/)[0] + t.apellidos.trim().split(/\s+/).map(function (x) { return ' ' + x[0].toUpperCase() + '.'; }).join(''); }
+    function publico(t) { return { numero: t.numero, estado: t.estado, nombre: corto(t) }; }
+    var fn = {
+      rifa_publica: function () {
+        var e = JSON.parse(JSON.stringify(d.evento));
+        e.premios.forEach(function (p) { var t = d.tickets.find(function (x) { return x.numero === p.ganador; }); p.ganador_nombre = t ? corto(t) : null; });
+        return e;
+      },
+      rifa_buscar_numero: function (p) { return d.tickets.filter(function (t) { return t.numero === p.p_numero; }).map(publico); },
+      rifa_buscar_nombre: function (p) { return d.tickets.filter(function (t) { return t.estado !== 'anulado' && coincide(p.p_nombres, t.nombres) && coincide(p.p_apellidos, t.apellidos); }).map(publico); },
+      rifa_ver_codigo: function (p) {
+        return d.tickets.filter(function (t) { return t.codigo === p.p_codigo || (t.compra === p.p_codigo && t.estado !== 'anulado'); })
+          .map(function (t) { return { numero: t.numero, estado: t.estado, codigo: t.codigo, nombre: t.nombres + ' ' + t.apellidos }; });
+      },
+      rifa_generar: function (x) {
+        var p = x.p, n = Number(p.desde) || (d.tickets.length ? d.tickets[d.tickets.length - 1].numero : 200000) + 1;
+        var ocupado = d.tickets.filter(function (t) { return t.numero >= n && t.numero < n + p.cantidad; });
+        if (ocupado.length) throw new Error('Ya están ocupados: ' + ocupado.map(function (t) { return T.numero(t.numero); }).join(', '));
+        return agregar(p, n);
+      },
+      rifa_importar: function (x) {
+        var hay = {}, compras = {}, out = [];
+        d.tickets.forEach(function (t) { hay[t.numero] = 1; });
+        x.p.forEach(function (f) {
+          if (hay[f.numero]) return;
+          var k = norma(f.nombres) + '|' + norma(f.apellidos) + '|' + f.whatsapp;
+          compras[k] = compras[k] || clave('C');
+          out.push(Object.assign({}, f, { miembros: { nombre: 'Equipo RUMBO' }, codigo: clave('T'), compra: compras[k], estado: f.metodo_pago ? 'pagado' : 'pendiente', fecha_venta: f.fecha_venta || R.F.hoy() }));
+        });
+        d.tickets = d.tickets.concat(out).sort(function (a, b) { return a.numero - b.numero; });
+        guardar();
+        return out;
+      },
+      rifa_guardar_evento: function (x) {
+        var p = x.p, mal = Object.keys(p.ganadores).filter(function (k) { return p.ganadores[k] && !d.tickets.some(function (t) { return t.numero === p.ganadores[k] && t.estado === 'pagado'; }); });
+        if (mal.length) throw new Error('No hay un ticket pagado con este número: ' + mal.map(function (k) { return p.ganadores[k]; }).join(', '));
+        d.evento.fecha = p.fecha || d.evento.fecha; d.evento.hora = p.hora; d.evento.precio = p.precio || d.evento.precio;
+        d.evento.premios.forEach(function (y) { y.ganador = p.ganadores[y.puesto]; });
+        guardar();
+      }
+    };
+    var yo = { id: 'demo', nombre: 'Equipo RUMBO', es_coordinador: true };
+    return {
+      rpc: function (n, p) { return new Promise(function (ok) { ok(fn[n](p || {})); }); },
+      sesion: function () { return Promise.resolve(yo); }, entrar: function () { return Promise.resolve(yo); }, salir: function () { return Promise.resolve(); },
+      tickets: function () { return Promise.resolve(d.tickets.slice()); },
+      cambiar: function (t, c) { Object.assign(d.tickets.find(function (x) { return x.numero === t.numero; }), c); guardar(); return Promise.resolve(); }
+    };
+  })();
+  var D = R.demo ? DEMO : NUBE;
+
+  /* =================================================================
+     Imagen del ticket: mostrar, descargar y compartir
+     ================================================================= */
+  function archivo(t) { return 'ticket-rumbo-' + T.numero(t.numero) + '.jpg'; }
+  function bajar(img, nombre) {
+    var a = document.createElement('a');
+    a.href = img.url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function poner(cont, t, formato) {
+    return T.imagen(t, C.rifa, formato).then(function (i) {
+      var viejo = cont.dataset.url;
+      cont.innerHTML = '<img src="' + i.url + '" alt="Ticket número ' + T.numero(t.numero) + ' a nombre de ' + esc(t.nombre) + '">';
+      cont.dataset.url = i.url;
+      if (viejo) URL.revokeObjectURL(viejo);
+      return i;
+    });
+  }
+  function descargar(t, formato) {
+    return T.imagen(t, C.rifa, formato || 'historia').then(function (i) { bajar(i, archivo(t)); setTimeout(function () { URL.revokeObjectURL(i.url); }, 20000); })
+      .catch(function (e) { R.toast(e.message, 'error'); });
+  }
+  function ponerQR(cont, t) {
+    T.soloQR(t).then(function (i) {
+      $('.q', cont).innerHTML = '<img src="' + i.url + '" alt="Código QR del ticket ' + T.numero(t.numero) + '">';
+      $('[data-qr]', cont).onclick = function () { bajar(i, 'qr-rumbo-' + T.numero(t.numero) + '.png'); };
+    }).catch(function (e) { R.toast(e.message, 'error'); });
+  }
+  // Prepara el archivo antes del toque: iPhone solo deja compartir justo al tocar.
+  function puedeCompartir() {
+    try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] })); } catch (e) { return false; }
+  }
+  function compartir(t, blob) {
+    navigator.share({ files: [new File([blob], archivo(t), { type: 'image/jpeg' })] })
+      .catch(function (e) { if (e.name !== 'AbortError') R.toast('No se pudo compartir. Descarga el ticket y envíalo.', 'error'); });
+  }
+  function ocupado(b, si) {
+    if (!b) return;
+    if (si) { b._h = b.innerHTML; b.disabled = true; b.innerHTML = '<span class="spin" aria-hidden="true"></span> Un momento'; }
+    else { b.disabled = false; if (b._h) b.innerHTML = b._h; }
+  }
+  function cuantos(n) { return n === 1 ? '1 ticket' : n + ' tickets'; }
+
+  C.cargarEvento = function () { return D.rpc('rifa_publica', {}).then(function (e) { if (e) C.rifa = e; }); };
+  C.D = D;
+  C.RESPALDO = RESPALDO;
+  C.ESTADO = ESTADO;
+  C.falla = falla;
+  C.q = q;
+  C.archivo = archivo;
+  C.bajar = bajar;
+  C.poner = poner;
+  C.descargar = descargar;
+  C.ponerQR = ponerQR;
+  C.puedeCompartir = puedeCompartir;
+  C.compartir = compartir;
+  C.ocupado = ocupado;
+  C.cuantos = cuantos;
+  window.RIFA = C;
+})();

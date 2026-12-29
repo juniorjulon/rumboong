@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>Rifa solidaria: busca tu ticket | RUMBO</title>
+<meta name="description" content="Encuentra tu ticket virtual de la rifa solidaria de RUMBO por número, por nombre o con tu código QR. Conoce los premios y la fecha del sorteo.">
+<meta property="og:title" content="Rifa solidaria RUMBO">
+<meta property="og:description" content="Este boleto puede cambiar un rumbo. Busca tu ticket virtual y conoce los premios.">
+<meta property="og:image" content="https://rumbo.org.pe/assets/popup-rifa-rumbo-2-0.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,600;1,800&family=Open+Sans:wght@300;400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.24.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="css/asesorias.css?v=2">
+<link rel="stylesheet" href="css/rifa.css?v=1">
+</head>
+<body>
+
+<div class="rf-demo" id="bannerDemo" hidden>Demostración con datos de ejemplo</div>
+
+<header class="topbar">
+  <a class="logo" href="index.html" aria-label="RUMBO, ir al inicio"><img src="assets/rifa/logo-blanco.svg" alt="RUMBO" width="112" height="30"></a>
+  <nav class="nav-links" aria-label="Secciones">
+    <a href="index.html">Inicio</a>
+    <a href="#buscar">Buscar mi ticket</a>
+    <a href="#premios">Premios</a>
+  </nav>
+  <a class="nav-cta" href="#comprar">Adquiere tu rifa</a>
+</header>
+
+<main>
+  <section class="rf-hero" id="buscar">
+    <div class="rf-hero-in">
+      <div class="rf-lado">
+        <p class="rf-nombre" data-ev="nombre">Rifa solidaria 2026</p>
+        <h1 data-ev="lema">Este boleto puede cambiar un rumbo</h1>
+        <dl class="rf-datos">
+          <div><dt>Gran sorteo</dt><dd data-ev="fecha">Jueves 31 de diciembre</dd></div>
+          <div><dt>En vivo por <span data-ev="canal">Instagram</span></dt><dd><a data-ev="cuenta" href="https://www.instagram.com/rumbo.ong/" target="_blank" rel="noopener">@rumbo.ong</a></dd></div>
+          <div><dt>Aporte solidario</dt><dd data-ev="precio">S/ 5</dd></div>
+        </dl>
+      </div>
+
+      <div class="rf-buscador">
+        <h2>Encuentra tu ticket</h2>
+        <div class="rf-modos" role="tablist" aria-label="Forma de búsqueda">
+          <button type="button" role="tab" id="tab-numero" aria-controls="modo-numero" aria-selected="true" data-modo="numero"><i class="ti ti-ticket" aria-hidden="true"></i>Número</button>
+          <button type="button" role="tab" id="tab-nombre" aria-controls="modo-nombre" aria-selected="false" tabindex="-1" data-modo="nombre"><i class="ti ti-user" aria-hidden="true"></i>Nombre</button>
+          <button type="button" role="tab" id="tab-qr" aria-controls="modo-qr" aria-selected="false" tabindex="-1" data-modo="qr"><i class="ti ti-qrcode" aria-hidden="true"></i>QR</button>
+        </div>
+
+        <form id="modo-numero" role="tabpanel" aria-labelledby="tab-numero" novalidate>
+          <label class="rf-label" for="b-numero">Número de ticket</label>
+          <input class="form-input rf-num" id="b-numero" inputmode="numeric" maxlength="7" placeholder="200001" autocomplete="off">
+          <button class="btn btn-primary btn-lg btn-block" type="submit">Buscar ticket</button>
+        </form>
+
+        <form id="modo-nombre" role="tabpanel" aria-labelledby="tab-nombre" novalidate hidden>
+          <label class="rf-label" for="b-nombres">Nombres</label>
+          <input class="form-input" id="b-nombres" maxlength="80" placeholder="María Elena" autocomplete="given-name">
+          <label class="rf-label" for="b-apellidos">Apellidos</label>
+          <input class="form-input" id="b-apellidos" maxlength="80" placeholder="García Quispe" autocomplete="family-name">
+          <button class="btn btn-primary btn-lg btn-block" type="submit">Buscar mis tickets</button>
+        </form>
+
+        <div id="modo-qr" role="tabpanel" aria-labelledby="tab-qr" hidden>
+          <div class="rf-camara" id="camara" hidden><video id="video" playsinline muted></video><span aria-hidden="true"></span></div>
+          <p class="rf-ayuda" id="qrAyuda">Apunta la cámara al QR de tu ticket, o sube la imagen que te enviamos.</p>
+          <button class="btn btn-primary btn-lg btn-block" type="button" id="btnCamara"><i class="ti ti-camera" aria-hidden="true"></i> Abrir la cámara</button>
+          <label class="btn btn-line btn-block rf-subir"><i class="ti ti-photo" aria-hidden="true"></i> Subir imagen del ticket<input type="file" id="qrArchivo" accept="image/*"></label>
+        </div>
+        <p class="rf-error" id="errorBusqueda" role="alert" hidden></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="rf-resultado" id="resultado" aria-live="polite" tabindex="-1" hidden></section>
+
+  <section class="section" id="premios">
+    <div class="container">
+      <h2 class="sec-title">Los premios</h2>
+      <p class="sec-sub">Cerramos el 2026 apostando por quienes aún eligen su camino.</p>
+      <div class="rf-premios" id="listaPremios"></div>
+    </div>
+  </section>
+
+  <section class="rf-comprar" id="comprar">
+    <div class="container">
+      <div>
+        <h2>¿Aún no tienes tu ticket?</h2>
+        <p>Con <span data-ev="precio">S/ 5</span> llevas nuestros talleres a más estudiantes que están eligiendo qué hacer con su futuro. Escríbenos y te enviamos tu ticket virtual.</p>
+      </div>
+      <div class="rf-comprar-btns">
+        <a class="btn btn-amber btn-lg" id="comprarWsp" href="https://wa.me/51933285212" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Pedir por WhatsApp</a>
+        <a class="btn btn-ghost btn-lg" href="https://ig.me/m/rumbo.ong" target="_blank" rel="noopener"><i class="ti ti-brand-instagram" aria-hidden="true"></i> Pedir por Instagram</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div><div class="f-logo">RUMBO</div><div class="f-tag">Transforma tu futuro</div></div>
+  <div class="f-links"><a href="privacidad.html">Privacidad</a></div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="js/rumbo-config.js?v=2"></script>
+<script src="js/rumbo-comun.js?v=2"></script>
+<script src="js/vendor/qrcode-generator.js?v=1"></script>
+<script src="js/rifa-ticket.js?v=1"></script>
+<script src="js/rifa-comun.js?v=1"></script>
+<script src="js/rifa.js?v=1"></script>
+</body>
+</html>
