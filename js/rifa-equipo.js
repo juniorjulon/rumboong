@@ -52,13 +52,15 @@
   var caja = $('#vistaEquipo');
 
   function completo(t) { return Object.assign({}, t, { nombre: T.nombre(t.nombres + ' ' + t.apellidos) }); }
+  // Sin emojis: WhatsApp Web los mostraba como un signo de interrogación
   function mensaje(l) {
-    return 'Hola ' + T.nombre(l[0].nombres).split(' ')[0] + ', gracias por apoyar a RUMBO 🎟️\n\n' +
+    return 'Hola ' + T.nombre(l[0].nombres).split(' ')[0] + ', gracias por apoyar a RUMBO.\n\n' +
       (l.length === 1 ? 'Tu ticket es el N° ' + T.numero(l[0].numero) + '.' : 'Tus tickets son: ' + l.map(function (t) { return T.numero(t.numero); }).join(', ') + '.') +
       '\nMíralo y descárgalo aquí: ' + T.SITIO + '?t=' + l[0].compra +
       '\n\nEl sorteo es el ' + T.fechaLarga(C.rifa.fecha).toLowerCase() + (C.rifa.hora ? ', ' + C.rifa.hora : '') + ', en vivo por ' + C.rifa.canal + ' ' + C.rifa.cuenta + '. ¡Mucha suerte!';
   }
-  function wsp(l) { var n = l[0].whatsapp; return 'https://wa.me/' + (n.length === 9 ? '51' + n : n) + '?text=' + encodeURIComponent(mensaje(l)); }
+  function wsp(l) { var n = l[0].whatsapp; return C.wsp(n.length === 9 ? '51' + n : n, mensaje(l)); }
+  var FILA_QR = '<div class="rf-qr"><div class="q"></div><div><strong>QR del ticket</strong><div class="rf-dos"><button class="btn btn-line btn-sm" type="button" data-copiar-qr><i class="ti ti-copy" aria-hidden="true"></i> Copiar QR</button><button class="btn btn-line btn-sm" type="button" data-qr><i class="ti ti-download" aria-hidden="true"></i> Descargar QR</button></div></div></div>';
   function deCompra(t) { return E.tickets.filter(function (x) { return x.compra === t.compra && x.estado !== 'anulado'; }); }
   function traer() { return D.tickets().then(function (l) { E.tickets = l; }); }
 
@@ -95,10 +97,6 @@
   /* ---------- Generar ---------- */
   function siguiente() { return E.tickets.length ? E.tickets[E.tickets.length - 1].numero + 1 : 200001; }
   // Sugerencias: lo que ya se usó en la base, más las áreas de RUMBO
-  function sugerir(id, campo, extra) {
-    var v = E.tickets.map(function (t) { return t[campo]; }).concat(extra || []).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
-    return '<datalist id="' + id + '">' + v.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>';
-  }
   // Lista de promotores: integrantes activos del equipo (panel, Equipo)
   function promotores(elegido) {
     var l = E.equipo.map(function (m) { return m.nombre; });
@@ -111,9 +109,16 @@
     var b = norma(x), l = E.equipo.filter(function (m) { var n = norma(m.nombre); return b && (n === b || n.indexOf(b + ' ') === 0); });
     return l.length === 1 ? l[0].nombre : x;
   }
-  var AREAS = ['General', 'Comunicaciones y Marketing', 'Finanzas', 'Operaciones y Proyectos', 'Gestión de Aprendizaje'];
-  function ultimo(k, v) { // recuerda el área en este navegador
-    try { if (v != null) localStorage.setItem('rumbo-rifa-' + k, v); return localStorage.getItem('rumbo-rifa-' + k); } catch (e) { return null; }
+  // Área de cada promotor, por su primer nombre (tabla de la hoja de ventas). Se guarda sola con el ticket.
+  var AREAS = {
+    junior: 'General & Finanzas', sheyla: 'General', lucerito: 'Marketing', breinner: 'Operaciones', maria: 'Operaciones',
+    blanca: 'GdA', carla: 'GdA', delvick: 'Growth', maritza: 'Growth', nhayelli: 'GHumana', ana: 'GHumana',
+    angelina: 'General', jeharet: 'Operaciones', alicia: 'GdA', mishelle: 'GdA'
+  };
+  // Si no está en la tabla, usa el área de su última venta
+  function areaDe(promotor) {
+    var a = AREAS[norma(promotor).split(' ')[0]], l = E.tickets.filter(function (t) { return t.area && norma(t.promotor) === norma(promotor); });
+    return a || (l.length ? l[l.length - 1].area : '');
   }
   function vGenerar(c) {
     c.innerHTML = '<div class="rf-gen"><form class="card" novalidate>' +
@@ -124,8 +129,7 @@
       '<div class="campo"><label class="rf-label" for="g-can">Cantidad de tickets</label><div class="rf-cant"><button type="button" data-d="-1" aria-label="Quitar uno">−</button><input class="form-input" id="g-can" inputmode="numeric" value="1" maxlength="3"><button type="button" data-d="1" aria-label="Agregar uno">+</button></div></div>' +
       '<div class="campo"><label class="rf-label" for="g-pago">Transferencia</label><select class="form-select" id="g-pago"><option>YAPE</option><option>PLIN</option><option>EFECTIVO</option><option>BANCO</option><option value="">Aún no paga</option></select></div>' +
       '<div class="campo"><label class="rf-label" for="g-prom">Vendido por (promotor)</label><select class="form-select" id="g-prom">' + promotores(E.yo.nombre) + '</select></div>' +
-      '<div class="grid2"><div class="campo"><label class="rf-label" for="g-area">Área</label><input class="form-input" id="g-area" list="l-area" maxlength="80" autocomplete="off" value="' + esc(ultimo('area') || 'General') + '">' + sugerir('l-area', 'area', AREAS) + '</div>' +
-      '<div class="campo"><label class="rf-label" for="g-fecha">Fecha de venta</label><input class="form-input" id="g-fecha" type="date" value="' + R.F.hoy() + '"></div></div>' +
+      '<div class="campo"><label class="rf-label" for="g-fecha">Fecha de venta</label><input class="form-input" id="g-fecha" type="date" value="' + R.F.hoy() + '"></div>' +
       '<details class="rf-mas"><summary>Elegir el número</summary><div class="campo"><input class="form-input" id="g-desde" inputmode="numeric" maxlength="6" aria-label="Número del primer ticket" placeholder="' + T.numero(siguiente()) + '"><div class="ayuda">Si son varios, siguen en orden desde este. Para pasar todas las ventas de tu hoja, usa Importar.</div></div></details>' +
       '<div class="rf-total"><span>Total</span><strong id="g-total"></strong></div>' +
       '<button class="btn btn-primary btn-lg btn-block" type="submit">Generar tickets</button><p class="rf-error" role="alert" hidden></p></form>' +
@@ -160,10 +164,9 @@
       if (!$('#g-prom').value.trim()) { mal('Elige quién vendió el ticket.'); return $('#g-prom').focus(); }
       if (tel && tel.length < 9) { mal('El celular debe tener 9 dígitos.'); return $('#g-wsp').focus(); }
       err.hidden = true; ocupado(b, true);
-      D.rpc('rifa_generar', { p: { nombres: $('#g-nom').value.trim(), apellidos: $('#g-ape').value.trim(), whatsapp: tel, red_social: $('#g-red').value.trim(), promotor: $('#g-prom').value.trim(), area: $('#g-area').value.trim(), fecha_venta: $('#g-fecha').value, cantidad: cantidad(), estado: pago ? 'pagado' : 'pendiente', metodo_pago: pago, desde: desde() || '' } })
+      D.rpc('rifa_generar', { p: { nombres: $('#g-nom').value.trim(), apellidos: $('#g-ape').value.trim(), whatsapp: tel, red_social: $('#g-red').value.trim(), promotor: $('#g-prom').value.trim(), area: areaDe($('#g-prom').value), fecha_venta: $('#g-fecha').value, cantidad: cantidad(), estado: pago ? 'pagado' : 'pendiente', metodo_pago: pago, desde: desde() || '' } })
         .then(function (l) {
           l.sort(function (a, b) { return a.numero - b.numero; });
-          ultimo('area', $('#g-area') ? $('#g-area').value.trim() : null);
           // Si falla la actualización de la lista, los tickets ya están creados: se muestran igual
           return traer().catch(function () { E.tickets = E.tickets.concat(l); }).then(function () { if (document.contains(f)) generado(c, l); });
         })
@@ -177,16 +180,21 @@
   function generado(c, l) {
     var uno = l.length === 1, t = completo(l[0]);
     c.innerHTML = '<div class="rf-listo" role="status"><h2>' + (uno ? 'Ticket N° ' + T.numero(t.numero) + ' generado' : cuantos(l.length) + ' generados, del ' + T.numero(t.numero) + ' al ' + T.numero(l[l.length - 1].numero)) + '</h2><p>A nombre de ' + esc(t.nombre) + (t.estado === 'pendiente' ? '. El pago queda pendiente.' : '.') + '</p><p>' + vendedor(t) + '</p>' +
-      '<div class="btns"><a class="btn btn-wsp" target="_blank" rel="noopener" href="' + esc(wsp(l)) + '"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Enviar por WhatsApp</a>' +
-      '<button class="btn btn-line" type="button" id="todos"><i class="ti ti-download" aria-hidden="true"></i> ' + (uno ? 'Descargar' : 'Descargar todos') + '</button><button class="btn btn-line" type="button" id="otro">Generar otro</button></div></div>' +
-      '<div class="rf-tickets' + (uno ? ' uno' : '') + '">' + l.map(function (x, i) { return '<article class="rf-ticket" data-i="' + i + '"><div class="img ' + (uno ? 'boleto' : '') + '"></div>' + '<div class="rf-qr"><div class="q"></div><div><strong>QR del ticket N° ' + T.numero(x.numero) + '</strong><button class="btn btn-line btn-sm" type="button" data-qr><i class="ti ti-qrcode" aria-hidden="true"></i> Descargar QR</button></div></div></article>'; }).join('') + '</div>';
+      '<div class="btns"><a class="btn btn-wsp" ' + wsp(l) + '><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Enviar por WhatsApp</a>' +
+      (uno ? '' : '<button class="btn btn-line" type="button" id="todos"><i class="ti ti-download" aria-hidden="true"></i> Descargar todos</button>') + '<button class="btn btn-line" type="button" id="otro">Generar otro</button></div></div>' +
+      '<div class="rf-tickets' + (uno ? ' uno' : '') + '">' + l.map(function (x, i) { return '<article class="rf-ticket" data-i="' + i + '"><div class="img ' + (uno ? 'boleto' : '') + '"></div>' + '<div class="linea"><strong>N° ' + T.numero(x.numero) + '</strong><button class="btn btn-primary btn-sm" type="button" data-copiar><i class="ti ti-copy" aria-hidden="true"></i> Copiar</button><button class="btn btn-line btn-sm" type="button" data-bajar><i class="ti ti-download" aria-hidden="true"></i> Descargar</button></div>' + FILA_QR + '</article>'; }).join('') + '</div>';
     $('#otro').onclick = function () { vGenerar(c); $('#g-nom').focus(); };
-    $('#todos').onclick = function () {
+    if (!uno) $('#todos').onclick = function () {
       var b = this; ocupado(b, true);
       l.reduce(function (p, x) { return p.then(function () { return descargar(completo(x)); }).then(function () { return new Promise(function (ok) { setTimeout(ok, 350); }); }); }, Promise.resolve())
         .then(function () { ocupado(b, false); });
     };
-    $$('.rf-ticket', c).forEach(function (a) { ponerQR($('.rf-qr', a), l[a.dataset.i]); });
+    $$('.rf-ticket', c).forEach(function (a) {
+      var x = l[a.dataset.i], f = uno ? 'boleto' : 'historia';
+      ponerQR($('.rf-qr', a), x);
+      $('[data-copiar]', a).onclick = function () { C.copiar(completo(x), f, this); };
+      $('[data-bajar]', a).onclick = function () { descargar(completo(x), f); };
+    });
     l.reduce(function (p, x, i) { return p.then(function () { var d = $('[data-i="' + i + '"] .img', c); return d && poner(d, completo(x), uno ? 'boleto' : 'historia'); }); }, Promise.resolve()).catch(function (e) { R.toast(e.message, 'error'); });
     window.scrollTo(0, 0);
   }
@@ -196,7 +204,8 @@
   function vTickets(c) {
     c.innerHTML = '<div class="rf-kpis"></div><div class="rf-filtros"><input class="form-input" id="t-q" type="search" placeholder="Buscar por orden, nombre, celular o promotor" aria-label="Buscar tickets">' +
       '<select class="form-select" id="t-e" aria-label="Estado"><option value="">Todos los estados</option><option value="pagado">Pagados</option><option value="pendiente">Pago pendiente</option><option value="anulado">Anulados</option></select>' +
-      '<button class="btn btn-line" type="button" id="t-csv"><i class="ti ti-table-export" aria-hidden="true"></i> Exportar</button></div><div class="rf-tabla-w"></div>';
+      '<button class="btn btn-line" type="button" id="t-csv"><i class="ti ti-table-export" aria-hidden="true"></i> Exportar</button>' + (E.yo.es_coordinador || E.yo.es_admin ? '<button class="btn btn-line rf-borrar" type="button" id="t-del"><i class="ti ti-trash" aria-hidden="true"></i> Eliminar</button>' : '') + '</div><div class="rf-sel" hidden></div><div class="rf-tabla-w"></div>';
+    var sel = null; // números marcados para eliminar; null: sin seleccionar
     function lista() {
       var b = norma($('#t-q').value.trim()), e = $('#t-e').value;
       return E.tickets.filter(function (t) { return (!e || t.estado === e) && (!b || norma(T.numero(t.numero) + ' ' + t.nombres + ' ' + t.apellidos + ' ' + t.whatsapp + ' ' + t.promotor + ' ' + t.area).indexOf(b) >= 0); });
@@ -208,24 +217,62 @@
     function pintar() {
       var l = lista(), max = 200;
       kpis();
+      barra(l);
       $('.rf-tabla-w', c).innerHTML = !l.length ? '<div class="rf-vacio">' + (E.tickets.length ? 'Ningún ticket coincide con la búsqueda.' : 'Todavía no hay tickets. Crea el primero en Generar.') + '</div>' :
-        '<table class="rf-tabla"><thead><tr><th>Promotor</th><th class="c-pc">Área</th><th class="c-pc">Fecha venta</th><th>Orden</th><th>Apellidos</th><th>Nombres</th><th class="c-pc">Nro cel</th><th class="c-pc c-red">Instagram/Facebook</th><th class="c-pc">Transferencia</th><th>Estado</th><th></th></tr></thead><tbody>' + l.slice(0, max).map(function (t) {
-          return '<tr data-n="' + t.numero + '"><td class="c-prom"><span class="solo-cel">Vendido por </span>' + esc(t.promotor) + '</td><td class="c-pc">' + esc(t.area) + '</td><td class="c-pc">' + fecha(t.fecha_venta) + '</td><td class="n">' + T.numero(t.numero) + '</td><td class="c-ape">' + esc(t.apellidos) + '</td><td class="c-nom">' + esc(t.nombres) + '</td><td class="c-pc">' + esc(t.whatsapp) + '</td><td class="c-pc c-red">' + esc(t.red_social) + '</td><td class="c-pc">' + esc(t.metodo_pago) + '</td>' +
-            '<td class="c-estado"><select class="form-select" aria-label="Estado del ticket ' + T.numero(t.numero) + '">' + [['pagado', 'Pagado'], ['pendiente', 'Pendiente'], ['anulado', 'Anulado']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === t.estado ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td>' +
+        '<table class="rf-tabla' + (sel ? ' eligiendo' : '') + '"><thead><tr>' + (sel ? '<th class="c-sel"></th>' : '') + '<th>Promotor</th><th class="c-pc">Área</th><th class="c-pc">Fecha venta</th><th>Orden</th><th>Apellidos</th><th>Nombres</th><th class="c-pc">Nro cel</th><th class="c-pc c-red">Instagram/Facebook</th><th class="c-pc">Transferencia</th><th>Estado</th>' + (sel ? '' : '<th></th>') + '</tr></thead><tbody>' + l.slice(0, max).map(function (t) {
+          return '<tr data-n="' + t.numero + '"' + (sel && sel[t.numero] ? ' class="marcada"' : '') + '>' + (sel ? '<td class="c-sel"><input type="checkbox" aria-label="Elegir el ticket ' + T.numero(t.numero) + '"' + (sel[t.numero] ? ' checked' : '') + '></td>' : '') + '<td class="c-prom"><span class="solo-cel">Vendido por </span>' + esc(t.promotor) + '</td><td class="c-pc">' + esc(t.area) + '</td><td class="c-pc">' + fecha(t.fecha_venta) + '</td><td class="n">' + T.numero(t.numero) + '</td><td class="c-ape">' + esc(t.apellidos) + '</td><td class="c-nom">' + esc(t.nombres) + '</td><td class="c-pc">' + esc(t.whatsapp) + '</td><td class="c-pc c-red">' + esc(t.red_social) + '</td><td class="c-pc">' + esc(t.metodo_pago) + '</td>' +
+            (sel ? '<td class="c-estado"><span class="rf-chip ' + t.estado + '">' + ESTADO[t.estado] + '</span></td></tr>' : '<td class="c-estado"><select class="form-select" aria-label="Estado del ticket ' + T.numero(t.numero) + '">' + [['pagado', 'Pagado'], ['pendiente', 'Pendiente'], ['anulado', 'Anulado']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === t.estado ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td>' +
             '<td class="c-acc"><div class="rf-acc"><button type="button" data-a="ver" aria-label="Ver ticket y QR" title="Ver ticket y QR"><i class="ti ti-qrcode" aria-hidden="true"></i></button><button type="button" data-a="editar" aria-label="Corregir datos" title="Corregir datos"><i class="ti ti-pencil" aria-hidden="true"></i></button>' +
-            (t.estado !== 'anulado' ? '<a target="_blank" rel="noopener" href="' + esc(wsp(deCompra(t))) + '" aria-label="Enviar por WhatsApp" title="Enviar por WhatsApp"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i></a>' : '') + '</div></td></tr>';
+            (t.estado !== 'anulado' ? '<a ' + wsp(deCompra(t)) + ' aria-label="Enviar por WhatsApp" title="Enviar por WhatsApp"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i></a>' : '') + '</div></td></tr>');
         }).join('') + '</tbody></table>' + (l.length > max ? '<div class="rf-vacio">Se muestran los primeros ' + max + ' de ' + l.length + '. Usa el buscador para ver los demás.</div>' : '');
+    }
+    // Barra que aparece al tocar Eliminar
+    function elegidos() { return E.tickets.filter(function (t) { return sel && sel[t.numero]; }); }
+    function barra(l) {
+      var b = $('.rf-sel', c), n = elegidos().length, todos = l.length > 0 && l.every(function (t) { return sel && sel[t.numero]; });
+      b.hidden = !sel;
+      if ($('#t-del')) $('#t-del').disabled = !!sel;
+      if (!sel) return;
+      b.innerHTML = '<strong role="status">' + (n ? cuantos(n) + (n === 1 ? ' elegido' : ' elegidos') : 'Marca los tickets que quieres eliminar') + '</strong>' +
+        '<button class="btn btn-line btn-sm" type="button" data-s="todos"' + (l.length ? '' : ' disabled') + '>' + (todos ? 'Quitar todos' : 'Elegir los ' + l.length + ' de la lista') + '</button>' +
+        '<button class="btn btn-line btn-sm" type="button" data-s="salir">Cancelar</button><button class="btn btn-sm rf-rojo" type="button" data-s="borrar"' + (n ? '' : ' disabled') + '>Eliminar' + (n ? ' ' + n : '') + '</button>';
+      $('[data-s=todos]', b).onclick = function () { l.forEach(function (t) { if (todos) delete sel[t.numero]; else sel[t.numero] = 1; }); pintar(); };
+      $('[data-s=salir]', b).onclick = function () { sel = null; pintar(); };
+      $('[data-s=borrar]', b).onclick = confirmar;
+    }
+    function confirmar() {
+      var l = elegidos(), max = 8, pag = l.filter(function (t) { return t.estado === 'pagado'; }).length;
+      var d = dialogo('<form novalidate><h2>¿Eliminar ' + cuantos(l.length) + '?</h2><ul class="rf-lista">' + l.slice(0, max).map(function (t) { return '<li><strong>' + T.numero(t.numero) + '</strong> ' + esc(t.nombres + ' ' + t.apellidos) + '</li>'; }).join('') + (l.length > max ? '<li>y ' + (l.length - max) + ' más</li>' : '') + '</ul>' +
+        '<p class="rf-ayuda">' + (pag ? '<strong>' + (pag === 1 ? 'Hay 1 ticket pagado' : 'Hay ' + pag + ' tickets pagados') + ' en la selección.</strong> ' : '') + 'Se borran para siempre y su QR deja de funcionar. Si solo quieres dejarlos sin efecto, cámbialos a Anulado.</p>' +
+        '<p class="rf-error" role="alert" hidden></p><div class="btns"><button class="btn btn-line" type="button" data-cerrar autofocus>Cancelar</button><button class="btn rf-rojo" type="submit">Sí, eliminar ' + (l.length === 1 ? 'el ticket' : 'los ' + l.length) + '</button></div></form>');
+      $('form', d).onsubmit = function (e) {
+        e.preventDefault();
+        var b = $('[type=submit]', d), err = $('.rf-error', d);
+        err.hidden = true; ocupado(b, true);
+        D.rpc('rifa_eliminar', { p_numeros: l.map(function (t) { return t.numero; }) }).then(function (n) {
+          E.tickets = E.tickets.filter(function (t) { return l.indexOf(t) < 0; });
+          sel = null; d.close(); pintar();
+          R.toast(n === 1 ? '1 ticket eliminado.' : n + ' tickets eliminados.');
+        }).catch(function (x) { ocupado(b, false); err.hidden = false; err.textContent = x.message; });
+      };
     }
     function de(el) { var n = Number(el.closest('tr').dataset.n); return E.tickets.find(function (t) { return t.numero === n; }); }
     $('#t-q').oninput = $('#t-e').onchange = pintar;
     $('.rf-tabla-w', c).onchange = function (e) {
       var s = e.target, t = de(s), antes = t.estado;
+      if (sel) return; // las casillas se atienden en onclick
       s.disabled = true;
       D.cambiar(t, { estado: s.value }).then(function () { t.estado = s.value; pintar(); R.toast('Ticket ' + T.numero(t.numero) + ': ' + ESTADO[t.estado].toLowerCase()); })
         .catch(function (x) { s.value = antes; s.disabled = false; R.toast(x.message, 'error'); });
     };
     $('.rf-tabla-w', c).onclick = function (e) {
-      var b = e.target.closest('[data-a]');
+      var b = e.target.closest('[data-a]'), f = sel && e.target.closest('tr[data-n]');
+      if (f) { // toda la fila marca o desmarca
+        var n = f.dataset.n, caja = $('input', f);
+        if (sel[n]) delete sel[n]; else sel[n] = 1;
+        caja.checked = !!sel[n]; f.classList.toggle('marcada', !!sel[n]);
+        return barra(lista());
+      }
       if (b) (b.dataset.a === 'ver' ? verTicket : editarTicket)(de(b), pintar);
     };
     $('#t-csv').onclick = function () {
@@ -235,6 +282,7 @@
       }));
       bajar({ url: URL.createObjectURL(new Blob(['\ufeff' + filas.map(function (f) { return f.map(celda).join(';'); }).join('\r\n')], { type: 'text/csv;charset=utf-8' })) }, 'tickets-rifa-rumbo.csv');
     };
+    if ($('#t-del')) $('#t-del').onclick = function () { sel = {}; pintar(); };
     pintar();
     traer().then(function () { if ($('#t-q')) pintar(); }).catch(function (e) { R.toast(e.message, 'error'); });
   }
@@ -249,9 +297,12 @@
     return d;
   }
   function verTicket(t) {
-    var d = dialogo('<h2>Ticket N° ' + T.numero(t.numero) + '</h2><p class="rf-vendedor">' + vendedor(t) + '</p><div class="img"></div><div class="rf-qr"><div class="q"></div><div><strong>QR del ticket</strong><button class="btn btn-line btn-sm" type="button" data-qr><i class="ti ti-qrcode" aria-hidden="true"></i> Descargar QR</button></div></div><div class="btns"><button class="btn btn-primary" type="button" data-f="historia">Descargar vertical</button><button class="btn btn-line" type="button" data-f="boleto">Descargar horizontal</button><button class="btn btn-line" type="button" data-cerrar>Cerrar</button></div>');
+    var d = dialogo('<h2>Ticket N° ' + T.numero(t.numero) + '</h2><p class="rf-vendedor">' + vendedor(t) + '</p><div class="img"></div>' + FILA_QR + '<div class="rf-formatos">' + [['historia', 'Vertical'], ['boleto', 'Horizontal']].map(function (f) {
+      return '<div><strong>' + f[1] + '</strong><div class="rf-dos"><button class="btn btn-primary" type="button" data-copiar="' + f[0] + '"><i class="ti ti-copy" aria-hidden="true"></i> Copiar</button><button class="btn btn-line" type="button" data-f="' + f[0] + '"><i class="ti ti-download" aria-hidden="true"></i> Descargar</button></div></div>';
+    }).join('') + '</div><div class="btns">' + (t.estado !== 'anulado' ? '<a class="btn btn-wsp" ' + wsp(deCompra(t)) + '><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Abrir WhatsApp</a>' : '') + '<button class="btn btn-line" type="button" data-cerrar>Cerrar</button></div>');
     poner($('.img', d), completo(t), 'boleto').catch(function (e) { R.toast(e.message, 'error'); });
     ponerQR($('.rf-qr', d), t);
+    $$('[data-copiar]', d).forEach(function (b) { b.onclick = function () { C.copiar(completo(t), b.dataset.copiar, b); }; });
     $$('[data-f]', d).forEach(function (b) { b.onclick = function () { descargar(completo(t), b.dataset.f); }; });
   }
   function editarTicket(t, listo) {
@@ -259,6 +310,7 @@
       if (x[0] === 'promotor') return '<div class="campo"><label class="rf-label" for="m-promotor">' + x[1] + '</label><select class="form-select" id="m-promotor">' + promotores(t.promotor) + '</select></div>';
       return '<div class="campo"><label class="rf-label" for="m-' + x[0] + '">' + x[1] + '</label><input class="form-input" id="m-' + x[0] + '" maxlength="' + (x[0] === 'metodo_pago' ? 40 : 80) + '"' + (x[0] === 'fecha_venta' ? ' type="date"' : '') + ' value="' + esc(t[x[0]]) + '"></div>';
     }).join('') + '</div><p class="rf-error" role="alert" hidden></p><div class="btns"><button class="btn btn-primary" type="submit">Guardar</button><button class="btn btn-line" type="button" data-cerrar>Cancelar</button></div></form>');
+    $('#m-promotor').onchange = function () { $('#m-area').value = areaDe(this.value) || $('#m-area').value; };
     $('form', d).onsubmit = function (e) {
       e.preventDefault();
       var n = { nombres: $('#m-nombres').value.trim(), apellidos: $('#m-apellidos').value.trim(), whatsapp: $('#m-whatsapp').value.replace(/\D/g, ''), red_social: $('#m-red_social').value.trim(), promotor: $('#m-promotor').value.trim(), area: $('#m-area').value.trim(), fecha_venta: $('#m-fecha_venta').value || t.fecha_venta, metodo_pago: $('#m-metodo_pago').value.trim() };
@@ -286,7 +338,7 @@
       orden.forEach(function (k, j) { if (k) f[k] = c[j] || ''; });
       if (!f.nombres && !f.apellidos) return;                                             // número libre, aún sin vender
       var n = f.numero.replace(/[^0-9]/g, ''), d = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/.exec(f.fecha_venta), e = '';
-      f.numero = Number(n); f.whatsapp = f.whatsapp.replace(/\D/g, ''); f.promotor = promotorDeHoja(f.promotor);
+      f.numero = Number(n); f.whatsapp = f.whatsapp.replace(/\D/g, ''); f.promotor = promotorDeHoja(f.promotor); f.area = f.area || areaDe(f.promotor);
       if (!n || n.length > 6 || !f.numero) e = 'el orden no es un número válido';
       else if (vistos[f.numero]) e = 'el orden ' + f.numero + ' está repetido';
       else if (!f.nombres || !f.apellidos) e = 'falta el nombre o el apellido';

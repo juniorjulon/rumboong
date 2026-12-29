@@ -29,6 +29,7 @@
     m = String(m || '');
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sin conexión. Revisa tu internet e intenta de nuevo.';
     if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+    if (/rifa_eliminar/i.test(m)) return 'Para eliminar tickets falta ejecutar 05_rifa_eliminar.sql en Supabase.';
     if (/could not find the function|does not exist|schema cache/i.test(m)) return 'La rifa aún no está conectada a la base de datos. Falta ejecutar 04_rifa.sql en Supabase.';
     if (/row-level security|permission denied/i.test(m)) return 'No tienes permiso para hacer esto.';
     return m;
@@ -92,6 +93,14 @@
         guardar();
         return out;
       },
+      rifa_eliminar: function (x) {
+        var g = d.evento.premios.filter(function (p) { return x.p_numeros.indexOf(p.ganador) >= 0; });
+        if (g.length) throw new Error('Este ticket figura como ganador y no se puede eliminar: ' + g.map(function (p) { return p.ganador; }).join(', '));
+        var antes = d.tickets.length;
+        d.tickets = d.tickets.filter(function (t) { return x.p_numeros.indexOf(t.numero) < 0; });
+        guardar();
+        return antes - d.tickets.length;
+      },
       rifa_guardar_evento: function (x) {
         var p = x.p, mal = Object.keys(p.ganadores).filter(function (k) { return p.ganadores[k] && !d.tickets.some(function (t) { return t.numero === p.ganadores[k] && t.estado === 'pagado'; }); });
         if (mal.length) throw new Error('No hay un ticket pagado con este número: ' + mal.map(function (k) { return p.ganadores[k]; }).join(', '));
@@ -136,9 +145,37 @@
   function ponerQR(cont, t) {
     T.soloQR(t).then(function (i) {
       $('.q', cont).innerHTML = '<img src="' + i.url + '" alt="Código QR del ticket ' + T.numero(t.numero) + '">';
+      $('[data-copiar-qr]', cont).onclick = function () { copiarImagen(function () { return i.blob; }, this); };
       $('[data-qr]', cont).onclick = function () { bajar(i, 'qr-rumbo-' + T.numero(t.numero) + '.png'); };
     }).catch(function (e) { R.toast(e.message, 'error'); });
   }
+  // Copia una imagen para pegarla en WhatsApp. crear() devuelve el PNG o su promesa: se entrega
+  // la promesa al portapapeles porque Safari solo deja copiar en el mismo toque.
+  function copiarImagen(crear, boton) {
+    if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write) return R.toast('Este navegador no permite copiar imágenes. Descárgala y envíala.', 'error');
+    ocupado(boton, true);
+    var copia;
+    try { copia = navigator.clipboard.write([new ClipboardItem({ 'image/png': Promise.resolve(crear()) })]); } catch (e) { copia = Promise.reject(e); }
+    copia.then(function () { R.toast('Imagen copiada. Pégala en el chat de WhatsApp.'); })
+      .catch(function () { R.toast('No se pudo copiar la imagen. Descárgala y envíala.', 'error'); })
+      .then(function () { ocupado(boton, false); });
+  }
+  function copiar(t, formato, boton) {
+    copiarImagen(function () { return T.imagen(t, C.rifa, formato, 'image/png').then(function (i) { URL.revokeObjectURL(i.url); return i.blob; }); }, boton);
+  }
+  // Mismo destino que el pop-up de la web (js/main.js): en celular abre la app; en computadora va
+  // directo a WhatsApp Web y reusa la pestaña que ya abrió.
+  // Sin número, WhatsApp deja elegir el chat.
+  function esCelular() {
+    var ua = navigator.userAgent || '';
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  }
+  function enlaceWsp(numero, texto) {
+    var n = String(numero || '').replace(/\D/g, ''), x = encodeURIComponent(texto);
+    return esCelular() ? { href: 'https://wa.me/' + n + '?text=' + x, target: '_blank', rel: 'noopener' } :
+      { href: 'https://web.whatsapp.com/send?' + (n ? 'phone=' + n + '&' : '') + 'text=' + x, target: 'rumbo-whatsapp', rel: '' };
+  }
+  function wsp(numero, texto) { var a = enlaceWsp(numero, texto); return 'href="' + esc(a.href) + '" target="' + a.target + '" rel="' + a.rel + '"'; }
   // Prepara el archivo antes del toque: iPhone solo deja compartir justo al tocar.
   function puedeCompartir() {
     try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] })); } catch (e) { return false; }
@@ -165,6 +202,9 @@
   C.poner = poner;
   C.descargar = descargar;
   C.ponerQR = ponerQR;
+  C.copiar = copiar;
+  C.enlaceWsp = enlaceWsp;
+  C.wsp = wsp;
   C.puedeCompartir = puedeCompartir;
   C.compartir = compartir;
   C.ocupado = ocupado;

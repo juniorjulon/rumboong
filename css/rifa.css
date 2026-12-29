@@ -151,7 +151,7 @@ section[id] { scroll-margin-top: 60px; }
 .rf-modal .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
 /* tablet: sin Área, Fecha, celular ni red social, para que Estado y los botones queden a la vista */
-@media (max-width: 1360px) { .rf-tabla .c-red { display: none; } }
+@media (max-width: 1420px) { .rf-tabla .c-red { display: none; } }
 @media (max-width: 1200px) { .rf-tabla .c-pc { display: none; } }
 @media (max-width: 800px) { .rf-tabla th, .rf-tabla td { padding-left: 6px; padding-right: 6px; } .rf-tabla .rf-acc { gap: 4px; } }
 @media (max-width: 860px) {
@@ -186,11 +186,41 @@ section[id] { scroll-margin-top: 60px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation-duration: .01ms !important; transition: none !important; } }
 
+/* ── Copiar y descargar ── */
+.rf-dos { display: flex; flex-wrap: wrap; gap: 8px; }
+.rf-formatos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; margin-top: 18px; }
+.rf-formatos strong { display: block; font-family: var(--font-display); font-size: 14.5px; margin-bottom: 8px; }
+.rf-formatos .btn { flex: 1 1 auto; padding-left: 14px; padding-right: 14px; }
+@media (max-width: 640px) { .rf-formatos { grid-template-columns: 1fr; } }
+
+/* ── Eliminar tickets ── */
+.rf-borrar { color: #A02A1D; }
+.rf-rojo { background: #B3261E; color: #fff; }
+.rf-rojo:hover { background: #8F1D17; }
+.rf-sel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--red-l); border-radius: var(--r-sm); padding: 10px 14px; margin-bottom: 14px; position: sticky; top: 68px; z-index: 5; }
+.rf-sel[hidden] { display: none; }
+.rf-sel strong { font-family: var(--font-display); font-size: 14.5px; margin-right: auto; color: #8A1F14; }
+.rf-tabla .c-sel { width: 44px; }
+.rf-tabla .c-sel input { width: 20px; height: 20px; accent-color: #B3261E; display: block; }
+.rf-tabla.eligiendo tbody tr { cursor: pointer; }
+.rf-tabla.eligiendo tbody td { height: 58px; }
+.rf-tabla .marcada { background: var(--red-l); }
+.rf-lista { list-style: none; padding: 0; margin: 0 0 14px; font-size: 15px; line-height: 1.7; }
+.rf-lista strong { font-family: var(--font-display); color: var(--rumbo-navy); margin-right: 6px; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .rf-tabla.eligiendo:not(.fija) tbody tr { grid-template-columns: 34px 1fr auto; }
+  .rf-tabla.eligiendo:not(.fija) tbody td { height: auto; }
+  .rf-tabla.eligiendo .c-sel { grid-row: 1 / span 4; grid-column: 1; align-self: center; }
+  .rf-tabla.eligiendo .n { grid-row: 1; grid-column: 2; }
+  .rf-tabla.eligiendo .c-estado { grid-column: 3; }
+  .rf-tabla.eligiendo .c-ape, .rf-tabla.eligiendo .c-nom, .rf-tabla.eligiendo .c-prom { grid-column: 2 / -1; }
+}
+
 /* ── Pantallas táctiles: nada menor de 44 px, y letra de 16 px para que el iPhone no agrande la página al escribir ── */
 .topbar .logo { flex: none; }
 .rf-modal .form-input, .rf-modal .form-select { font-size: 16px; min-height: 46px; }
 @media (pointer: coarse) {
-  .topbar .logo, .topbar .nav-cta, .topbar .nav-links a, .rf-cab .btn, .rf-modal .btn, .rf-qr .btn, .rf-ticket .btn, .footer .f-links a { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .topbar .logo, .topbar .nav-cta, .topbar .nav-links a, .rf-cab .btn, .rf-sel .btn, .rf-modal .btn, .rf-qr .btn, .rf-ticket .btn, .footer .f-links a { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
   .rf-mas summary { padding: 12px 0; }
   .rf-importar textarea, .rf-tabla .form-select { font-size: 16px; }
   .rf-tabla .form-select { width: 146px; min-height: 44px; }
