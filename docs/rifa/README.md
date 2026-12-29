@@ -12,10 +12,10 @@
 
 ## Uso del equipo
 
-- **Generar:** llena los datos de la venta. El QR se crea solo. El número propuesto es el que sigue al más alto y se puede cambiar por el de la serie del promotor. Nunca se repite, aunque dos personas generen a la vez.
+- **Generar:** llena los datos de la venta. El QR se crea solo. El número propuesto es el que sigue al mayor del correlativo del promotor (Junior desde 10001, Sheyla desde 20001) y se puede cambiar. Nunca se repite, aunque dos personas generen a la vez.
 - **Importar:** copia las filas de tu hoja de ventas y pégalas. Cada fila se vuelve un ticket con su QR y conserva su orden. Hazlo antes de generar tickets nuevos, porque el sistema sigue desde el número más alto. Si vuelves a pegar la hoja completa, solo entran las filas nuevas. Una fila sin transferencia queda como pago pendiente. Si la hoja dice solo "Sheyla" y hay una única Sheyla en el equipo, se guarda su nombre completo.
-- **Área:** no se escribe. Se guarda sola según el promotor, con la tabla `AREAS` de `js/rifa-equipo.js`. Para un promotor nuevo, agrega ahí su primer nombre y su área.
-- **Copiar:** copia la imagen del ticket o del QR para pegarla en el chat. Se copia una imagen por vez.
+- **Área:** no se escribe. Se guarda sola según el promotor, con la tabla `PROMOTORES` de `js/rifa-equipo.js`. Para un promotor nuevo, agrega ahí su primer nombre, su área y su primer número.
+- **Copiar:** copia la imagen del ticket o del QR para pegarla en el chat. Al generar varios se pueden marcar y copiar juntos, hasta 12, en una sola imagen.
 - **Enviar por WhatsApp:** en computadora va directo a WhatsApp Web, en celular abre la app. Lleva el mensaje listo y un enlace con todos los tickets de esa compra.
 - **Base de datos:** tiene las mismas columnas de tu hoja, más el estado. Busca, corrige datos, cambia el estado (pagado, pendiente, anulado), descarga el ticket o el QR y exporta a Excel.
 - **Corregir el número (solo coordinación):** con el lápiz de cada fila. El QR no cambia, pero hay que reenviar la imagen porque la anterior muestra el número viejo. También necesita `05_rifa_eliminar.sql`.
