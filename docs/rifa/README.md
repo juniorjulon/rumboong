@@ -12,10 +12,14 @@
 
 ## Uso del equipo
 
-- **Generar:** llena los datos de la venta. El QR se crea solo. Los números salen en orden desde 200001 y nunca se repiten, aunque dos personas generen a la vez.
+- **Generar:** llena los datos de la venta. El QR se crea solo. El número propuesto es el que sigue al más alto y se puede cambiar por el de la serie del promotor. Nunca se repite, aunque dos personas generen a la vez.
 - **Importar:** copia las filas de tu hoja de ventas y pégalas. Cada fila se vuelve un ticket con su QR y conserva su orden. Hazlo antes de generar tickets nuevos, porque el sistema sigue desde el número más alto. Si vuelves a pegar la hoja completa, solo entran las filas nuevas. Una fila sin transferencia queda como pago pendiente. Si la hoja dice solo "Sheyla" y hay una única Sheyla en el equipo, se guarda su nombre completo.
-- **Enviar por WhatsApp:** abre el chat con el mensaje listo y un enlace con todos los tickets de esa compra.
+- **Área:** no se escribe. Se guarda sola según el promotor, con la tabla `AREAS` de `js/rifa-equipo.js`. Para un promotor nuevo, agrega ahí su primer nombre y su área.
+- **Copiar:** copia la imagen del ticket o del QR para pegarla en el chat. Se copia una imagen por vez.
+- **Enviar por WhatsApp:** en computadora va directo a WhatsApp Web, en celular abre la app. Lleva el mensaje listo y un enlace con todos los tickets de esa compra.
 - **Base de datos:** tiene las mismas columnas de tu hoja, más el estado. Busca, corrige datos, cambia el estado (pagado, pendiente, anulado), descarga el ticket o el QR y exporta a Excel.
+- **Corregir el número (solo coordinación):** con el lápiz de cada fila. El QR no cambia, pero hay que reenviar la imagen porque la anterior muestra el número viejo. También necesita `05_rifa_eliminar.sql`.
+- **Eliminar (solo coordinación):** marca las filas y confirma. Se borran para siempre. Necesita ejecutar una vez `supabase/sql/05_rifa_eliminar.sql`. Un ticket ganador no se puede eliminar. Si solo quieres dejarlo sin efecto, usa **Anulado**.
 - **Evento (solo coordinación):** fecha, hora, aporte y números ganadores. Un ganador debe ser un ticket pagado. El cambio se ve en la web y en los tickets que se abran desde ese momento. Las imágenes ya descargadas no cambian.
 
 ## Quién puede generar tickets

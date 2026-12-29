@@ -12,7 +12,7 @@
   var FOTO = 'assets/rifa/foto-ticket.jpg', LOGO = 'assets/rifa/logo-blanco.svg';
   var TITULO = 'Montserrat, system-ui, sans-serif', TEXTO = '"Open Sans", system-ui, sans-serif';
 
-  function numero(n) { return String(n).padStart(6, '0'); }
+  function numero(n) { return String(n); }   // igual que en la hoja: 20001, 100001
   // La hoja de ventas está en mayúsculas: "ROSA PEÑA" se muestra como "Rosa Peña"
   function nombre(s) {
     s = String(s || '').trim();
@@ -217,14 +217,15 @@
     sello(c, t, X + 720, 1590, 330);
   }
 
-  function imagen(t, r, formato) {
+  // JPG para descargar y compartir. PNG para copiar: es lo único que acepta el portapapeles.
+  function imagen(t, r, formato, tipo) {
     return Promise.all([cargar(FOTO), cargar(LOGO), Promise.all(r.premios.slice(0, 3).map(function (p) { return cargar(p.imagen); })), fuentes()])
       .then(function (x) {
         var v = formato === 'historia', cv = document.createElement('canvas');
         cv.width = v ? 1080 : 2000; cv.height = v ? 1920 : 720;
         (v ? historia : boleto)(cv.getContext('2d'), t, r, { foto: x[0], logo: x[1], premios: x[2] });
         return new Promise(function (ok, mal) {
-          cv.toBlob(function (b) { if (b) ok({ blob: b, url: URL.createObjectURL(b) }); else mal(new Error('No se pudo crear la imagen del ticket.')); }, 'image/jpeg', .92);
+          cv.toBlob(function (b) { if (b) ok({ blob: b, url: URL.createObjectURL(b) }); else mal(new Error('No se pudo crear la imagen del ticket.')); }, tipo || 'image/jpeg', .92);
         });
       });
   }

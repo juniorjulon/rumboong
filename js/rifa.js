@@ -26,7 +26,7 @@
         '<div><div class="p">' + esc(T.premio(p)) + '</div><h3>' + esc(p.nombre) + '</h3><div class="d">' + esc(p.detalle) + '</div></div>' +
         (p.ganador ? '<div class="g">Ticket ganador<strong>N° ' + T.numero(p.ganador) + '</strong>' + esc(T.nombre(p.ganador_nombre)) + '</div>' : '') + '</article>';
     }).join('');
-    $('#comprarWsp').href = R.whatsappLink(null, 'Hola RUMBO, quiero adquirir mi rifa solidaria de ' + v.precio + ' para el sorteo del ' + v.fecha.toLowerCase() + '.');
+    Object.assign($('#comprarWsp'), C.enlaceWsp(R.cfg.whatsapp, 'Hola RUMBO, quiero adquirir mi rifa solidaria de ' + v.precio + ' para el sorteo del ' + v.fecha.toLowerCase() + '.'));
   }
 
   function error(m) { var e = $('#errorBusqueda'); e.hidden = !m; e.textContent = m || ''; }
@@ -51,11 +51,12 @@
     $$('.img', c).forEach(function (e) { if (e.dataset.url) URL.revokeObjectURL(e.dataset.url); });
     c.innerHTML = '<div class="rf-res-in"><h2>' + (uno ? 'Ticket N° ' + T.numero(lista[0].numero) : 'Encontramos ' + cuantos(lista.length)) + (nombres.length === 1 ? ' de ' + esc(nombres[0]) : '') + '</h2>' +
       (nombres.length > 1 ? '<p>Hay más de una persona con ese nombre. Escribe tus nombres y apellidos completos para ver solo los tuyos.</p>' : '') +
-      (pend ? '<p>Los tickets con pago pendiente se confirman cuando recibimos tu aporte. Si ya pagaste, <a target="_blank" rel="noopener" href="' + esc(R.whatsappLink(null, 'Hola RUMBO, ya pagué mi ticket de la rifa y aparece como pendiente.')) + '">escríbenos</a>.</p>' : '') +
+      (pend ? '<p>Los tickets con pago pendiente se confirman cuando recibimos tu aporte. Si ya pagaste, <a ' + C.wsp(R.cfg.whatsapp, 'Hola RUMBO, ya pagué mi ticket de la rifa y aparece como pendiente.') + '>escríbenos</a>.</p>' : '') +
       '<div class="rf-tickets' + (uno ? ' uno' : '') + '">' + lista.map(function (t, i) {
         var g = C.rifa.premios.find(function (p) { return p.ganador === t.numero; });
         return '<article class="rf-ticket" data-i="' + i + '">' + (g ? '<div class="rf-gana">¡Felicidades! Este ticket ganó el ' + esc(T.premio(g)) + '</div>' : '') +
           '<div class="img ' + formato + '"></div><div class="linea"><strong>N° ' + T.numero(t.numero) + '</strong><span class="rf-chip ' + t.estado + '">' + ESTADO[t.estado] + '</span>' +
+          '<button class="btn btn-line btn-sm" type="button" data-copiar><i class="ti ti-copy" aria-hidden="true"></i> Copiar</button>' +
           '<button class="btn btn-primary btn-sm" type="button" data-bajar><i class="ti ti-download" aria-hidden="true"></i> Descargar</button>' +
           (puedeCompartir() ? '<button class="btn btn-line btn-sm" type="button" data-compartir disabled><i class="ti ti-share" aria-hidden="true"></i> Compartir</button>' : '') + '</div></article>';
       }).join('') + '</div></div>';
@@ -74,6 +75,7 @@
     }, { rootMargin: '400px' });
     $$('.rf-ticket', c).forEach(function (a) {
       vigia.observe(a);
+      $('[data-copiar]', a).onclick = function () { C.copiar(lista[a.dataset.i], formato, this); };
       $('[data-bajar]', a).onclick = function () { descargar(lista[a.dataset.i], ancho ? 'boleto' : 'historia'); };
     });
     c.focus({ preventScroll: true });
@@ -178,7 +180,7 @@
     $('#modo-numero').onsubmit = function (e) {
       e.preventDefault();
       var n = Number($('#b-numero').value.replace(/\D/g, ''));
-      if (!n || n > 999999) return error('Escribe el número de tu ticket, por ejemplo 200001.');
+      if (!n || n > 999999) return error('Escribe el número de tu ticket, por ejemplo 20001.');
       porNumero(n);
     };
     $('#modo-nombre').onsubmit = function (e) {

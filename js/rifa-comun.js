@@ -11,7 +11,7 @@
   // Se muestra mientras responde la base de datos, o si no responde.
   var RESPALDO = {
     nombre: 'Rifa solidaria 2026', lema: 'Este boleto puede cambiar un rumbo',
-    fecha: '2026-12-31', hora: '', canal: 'Instagram', cuenta: '@rumbo.ong',
+    fecha: '2027-01-01', hora: '', canal: 'Instagram', cuenta: '@rumbo.ong',
     canal_url: 'https://www.instagram.com/rumbo.ong/', precio: 5,
     premios: [
       { puesto: 1, nombre: 'Vaso Fluye Cup Pro', detalle: '590 ml', imagen: 'assets/rifa/premio-1.png', ganador: null },
@@ -29,9 +29,10 @@
     m = String(m || '');
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sin conexión. Revisa tu internet e intenta de nuevo.';
     if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+    if (/rifa_(eliminar|renumerar)/i.test(m)) return 'Para esto falta ejecutar 05_rifa_eliminar.sql en Supabase.';
     if (/could not find the function|does not exist|schema cache/i.test(m)) return 'La rifa aún no está conectada a la base de datos. Falta ejecutar 04_rifa.sql en Supabase.';
     if (/row-level security|permission denied/i.test(m)) return 'No tienes permiso para hacer esto.';
-    return m;
+    return m.replace(/\b0+(?=[1-9])/g, '');   // la base escribe 020001 y la web 20001
   }
   function q(p) { return p.then(function (r) { if (r.error) throw new Error(falla(r.error.message)); return r.data; }); }
 
@@ -40,7 +41,7 @@
   };
 
   var DEMO = (function () {
-    var K = 'rumbo-rifa-demo-4', d = null;
+    var K = 'rumbo-rifa-demo-5', d = null;
     function clave(p) { var s = p, abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; for (var i = 0; i < 11; i++) s += abc[Math.floor(Math.random() * 31)]; return s; }
     function guardar() { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } }
     function agregar(p, n) {
@@ -53,9 +54,9 @@
     try { d = JSON.parse(localStorage.getItem(K)); } catch (e) { /* sin almacenamiento */ }
     if (!d || !d.tickets) {
       d = { evento: JSON.parse(JSON.stringify(RESPALDO)), tickets: [] };
-      agregar({ nombres: 'María Elena', apellidos: 'García Quispe', whatsapp: '900000001', red_social: 'maria.ejemplo', promotor: 'Sheyla Campos', area: 'General', cantidad: 3, estado: 'pagado', metodo_pago: 'YAPE' }, 200001);
-      agregar({ nombres: 'José Luis', apellidos: 'Núñez Ramos', whatsapp: '900000002', promotor: 'Junior Julón', area: 'Finanzas', cantidad: 1, estado: 'pendiente', metodo_pago: '' }, 200004);
-      agregar({ nombres: 'Ana Lucía', apellidos: 'Torres Vega', whatsapp: '900000003', promotor: 'Sheyla Campos', area: 'General', cantidad: 2, estado: 'pagado', metodo_pago: 'PLIN' }, 200005);
+      agregar({ nombres: 'María Elena', apellidos: 'García Quispe', whatsapp: '900000001', red_social: 'maria.ejemplo', promotor: 'Sheyla Campos', area: 'General', cantidad: 3, estado: 'pagado', metodo_pago: 'YAPE' }, 20001);
+      agregar({ nombres: 'José Luis', apellidos: 'Núñez Ramos', whatsapp: '900000002', promotor: 'Junior Julón', area: 'Finanzas', cantidad: 1, estado: 'pendiente', metodo_pago: '' }, 20004);
+      agregar({ nombres: 'Ana Lucía', apellidos: 'Torres Vega', whatsapp: '900000003', promotor: 'Sheyla Campos', area: 'General', cantidad: 2, estado: 'pagado', metodo_pago: 'PLIN' }, 20005);
     }
     function norma(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
     function coincide(b, t) { var p = norma(t).split(' '); return norma(b).length >= 2 && norma(b).split(' ').every(function (x) { return p.indexOf(x) >= 0; }); }
@@ -74,7 +75,7 @@
           .map(function (t) { return { numero: t.numero, estado: t.estado, codigo: t.codigo, nombre: t.nombres + ' ' + t.apellidos }; });
       },
       rifa_generar: function (x) {
-        var p = x.p, n = Number(p.desde) || (d.tickets.length ? d.tickets[d.tickets.length - 1].numero : 200000) + 1;
+        var p = x.p, n = Number(p.desde) || (d.tickets.length ? d.tickets[d.tickets.length - 1].numero : 10000) + 1;
         var ocupado = d.tickets.filter(function (t) { return t.numero >= n && t.numero < n + p.cantidad; });
         if (ocupado.length) throw new Error('Ya están ocupados: ' + ocupado.map(function (t) { return T.numero(t.numero); }).join(', '));
         return agregar(p, n);
@@ -91,6 +92,21 @@
         d.tickets = d.tickets.concat(out).sort(function (a, b) { return a.numero - b.numero; });
         guardar();
         return out;
+      },
+      rifa_renumerar: function (x) {
+        var t = d.tickets.find(function (y) { return y.numero === x.p_de; });
+        if (d.tickets.some(function (y) { return y.numero === x.p_a; })) throw new Error('El número ' + x.p_a + ' ya está ocupado.');
+        t.numero = x.p_a;
+        d.tickets.sort(function (a, b) { return a.numero - b.numero; });
+        guardar();
+      },
+      rifa_eliminar: function (x) {
+        var g = d.evento.premios.filter(function (p) { return x.p_numeros.indexOf(p.ganador) >= 0; });
+        if (g.length) throw new Error('Este ticket figura como ganador y no se puede eliminar: ' + g.map(function (p) { return p.ganador; }).join(', '));
+        var antes = d.tickets.length;
+        d.tickets = d.tickets.filter(function (t) { return x.p_numeros.indexOf(t.numero) < 0; });
+        guardar();
+        return antes - d.tickets.length;
       },
       rifa_guardar_evento: function (x) {
         var p = x.p, mal = Object.keys(p.ganadores).filter(function (k) { return p.ganadores[k] && !d.tickets.some(function (t) { return t.numero === p.ganadores[k] && t.estado === 'pagado'; }); });
@@ -121,7 +137,9 @@
     a.href = img.url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
   }
   function poner(cont, t, formato) {
+    var turno = cont._turno = (cont._turno || 0) + 1;
     return T.imagen(t, C.rifa, formato).then(function (i) {
+      if (turno !== cont._turno) { URL.revokeObjectURL(i.url); return i; } // ya se pidió otra vista
       var viejo = cont.dataset.url;
       cont.innerHTML = '<img src="' + i.url + '" alt="Ticket número ' + T.numero(t.numero) + ' a nombre de ' + esc(t.nombre) + '">';
       cont.dataset.url = i.url;
@@ -136,9 +154,37 @@
   function ponerQR(cont, t) {
     T.soloQR(t).then(function (i) {
       $('.q', cont).innerHTML = '<img src="' + i.url + '" alt="Código QR del ticket ' + T.numero(t.numero) + '">';
+      $('[data-copiar-qr]', cont).onclick = function () { copiarImagen(function () { return i.blob; }, this); };
       $('[data-qr]', cont).onclick = function () { bajar(i, 'qr-rumbo-' + T.numero(t.numero) + '.png'); };
     }).catch(function (e) { R.toast(e.message, 'error'); });
   }
+  // Copia una imagen para pegarla en WhatsApp. crear() devuelve el PNG o su promesa: se entrega
+  // la promesa al portapapeles porque Safari solo deja copiar en el mismo toque.
+  function copiarImagen(crear, boton) {
+    if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write) return R.toast('Este navegador no permite copiar imágenes. Descárgala y envíala.', 'error');
+    ocupado(boton, true);
+    var copia;
+    try { copia = navigator.clipboard.write([new ClipboardItem({ 'image/png': Promise.resolve(crear()) })]); } catch (e) { copia = Promise.reject(e); }
+    copia.then(function () { R.toast('Imagen copiada. Pégala en el chat de WhatsApp.'); })
+      .catch(function () { R.toast('No se pudo copiar la imagen. Descárgala y envíala.', 'error'); })
+      .then(function () { ocupado(boton, false); });
+  }
+  function copiar(t, formato, boton) {
+    copiarImagen(function () { return T.imagen(t, C.rifa, formato, 'image/png').then(function (i) { URL.revokeObjectURL(i.url); return i.blob; }); }, boton);
+  }
+  // Mismo destino que el pop-up de la web (js/main.js): en celular abre la app; en computadora va
+  // directo a WhatsApp Web y reusa la pestaña que ya abrió.
+  // Sin número, WhatsApp deja elegir el chat.
+  function esCelular() {
+    var ua = navigator.userAgent || '';
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  }
+  function enlaceWsp(numero, texto) {
+    var n = String(numero || '').replace(/\D/g, ''), x = encodeURIComponent(texto);
+    return esCelular() ? { href: 'https://wa.me/' + n + '?text=' + x, target: '_blank', rel: 'noopener' } :
+      { href: 'https://web.whatsapp.com/send?' + (n ? 'phone=' + n + '&' : '') + 'text=' + x, target: 'rumbo-whatsapp', rel: '' };
+  }
+  function wsp(numero, texto) { var a = enlaceWsp(numero, texto); return 'href="' + esc(a.href) + '" target="' + a.target + '" rel="' + a.rel + '"'; }
   // Prepara el archivo antes del toque: iPhone solo deja compartir justo al tocar.
   function puedeCompartir() {
     try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] })); } catch (e) { return false; }
@@ -165,6 +211,9 @@
   C.poner = poner;
   C.descargar = descargar;
   C.ponerQR = ponerQR;
+  C.copiar = copiar;
+  C.enlaceWsp = enlaceWsp;
+  C.wsp = wsp;
   C.puedeCompartir = puedeCompartir;
   C.compartir = compartir;
   C.ocupado = ocupado;
