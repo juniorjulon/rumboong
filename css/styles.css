@@ -1352,6 +1352,18 @@ html.is-loading body { overflow: hidden; }
   color: var(--ink-mute);
 }
 
+/* Botón secundario del pop-up: lleva a la página de la actividad */
+.pop-ver {
+  padding: 11.5px 22px;
+  border: 1.5px solid var(--rumbo-navy);
+  background: var(--surface);
+  color: var(--rumbo-navy);
+  box-shadow: none;
+  text-decoration: none;
+}
+
+.pop-ver:hover { background: var(--rumbo-sky-soft); }
+
 /* Botones de canal (WhatsApp e Instagram): aparecen en lugar del botón
    principal al tocarlo. [hidden] debe ganar al display de .pop-cta. */
 .pop-modal [hidden] { display: none !important; }
