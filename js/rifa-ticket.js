@@ -12,7 +12,7 @@
   var FOTO = 'assets/rifa/foto-ticket.jpg', LOGO = 'assets/rifa/logo-blanco.svg';
   var TITULO = 'Montserrat, system-ui, sans-serif', TEXTO = '"Open Sans", system-ui, sans-serif';
 
-  function numero(n) { return String(n).padStart(6, '0'); }
+  function numero(n) { return String(n); }   // igual que en la hoja: 20001, 100001
   // La hoja de ventas está en mayúsculas: "ROSA PEÑA" se muestra como "Rosa Peña"
   function nombre(s) {
     s = String(s || '').trim();

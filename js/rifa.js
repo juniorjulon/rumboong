@@ -180,7 +180,7 @@
     $('#modo-numero').onsubmit = function (e) {
       e.preventDefault();
       var n = Number($('#b-numero').value.replace(/\D/g, ''));
-      if (!n || n > 999999) return error('Escribe el número de tu ticket, por ejemplo 200001.');
+      if (!n || n > 999999) return error('Escribe el número de tu ticket, por ejemplo 20001.');
       porNumero(n);
     };
     $('#modo-nombre').onsubmit = function (e) {

@@ -115,9 +115,6 @@ section[id] { scroll-margin-top: 60px; }
 .rf-cant input { text-align: center; font-weight: 700; }
 .rf-total { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0; border-top: 1px solid var(--line); font-size: 15px; }
 .rf-total strong { font-family: var(--font-display); font-weight: 800; font-size: 24px; color: var(--rumbo-navy); }
-.rf-mas { margin-bottom: 14px; }
-.rf-mas summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--rumbo-navy); padding: 6px 0; }
-.rf-mas .campo { margin: 8px 0 0; }
 .rf-listo { background: var(--green-l); color: var(--green-d); border-radius: var(--r-md); padding: 18px 20px; }
 .rf-listo h2 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
 .rf-listo p { font-size: 14.5px; line-height: 1.55; }
@@ -188,10 +185,16 @@ section[id] { scroll-margin-top: 60px; }
 
 /* ── Copiar y descargar ── */
 .rf-dos { display: flex; flex-wrap: wrap; gap: 8px; }
-.rf-formatos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; margin-top: 18px; }
-.rf-formatos strong { display: block; font-family: var(--font-display); font-size: 14.5px; margin-bottom: 8px; }
-.rf-formatos .btn { flex: 1 1 auto; padding-left: 14px; padding-right: 14px; }
-@media (max-width: 640px) { .rf-formatos { grid-template-columns: 1fr; } }
+.rf-vistas { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--rumbo-sky-mist); border-radius: 12px; padding: 4px; margin-bottom: 14px; max-width: 100%; }
+.rf-vistas button { border: 0; background: none; color: var(--ink-soft); font-weight: 600; font-size: 14px; min-height: 44px; padding: 0 16px; border-radius: 9px; display: flex; align-items: center; justify-content: center; gap: 7px; }
+.rf-vistas button i { font-size: 18px; }
+.rf-vistas button[aria-pressed="true"] { background: var(--rumbo-navy); color: #fff; }
+.rf-modal .img.historia { aspect-ratio: 9 / 16; width: min(100%, 270px); margin: 0 auto; }
+.rf-listo + .rf-vistas { margin: 20px 0 0; }
+.rf-tickets.anchos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.rf-tickets.uno.anchos { grid-template-columns: minmax(0, 1fr); }
+.rf-equipo .rf-tickets.uno:not(.anchos) { grid-template-columns: minmax(0, 360px); }
+.rf-equipo .campo .ayuda.mal { color: #A02A1D; font-weight: 600; }
 
 /* ── Eliminar tickets ── */
 .rf-borrar { color: #A02A1D; }
@@ -221,7 +224,6 @@ section[id] { scroll-margin-top: 60px; }
 .rf-modal .form-input, .rf-modal .form-select { font-size: 16px; min-height: 46px; }
 @media (pointer: coarse) {
   .topbar .logo, .topbar .nav-cta, .topbar .nav-links a, .rf-cab .btn, .rf-sel .btn, .rf-modal .btn, .rf-qr .btn, .rf-ticket .btn, .footer .f-links a { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
-  .rf-mas summary { padding: 12px 0; }
   .rf-importar textarea, .rf-tabla .form-select { font-size: 16px; }
   .rf-tabla .form-select { width: 146px; min-height: 44px; }
   .rf-acc button, .rf-acc a { width: 46px; height: 44px; }
@@ -235,4 +237,5 @@ section[id] { scroll-margin-top: 60px; }
   .topbar .logo img { width: 92px; }
   .topbar .nav-cta { font-size: 12.5px; padding-left: 12px; padding-right: 12px; white-space: normal; text-align: center; line-height: 1.2; }
   .rf-qr { flex-wrap: wrap; }
+  .rf-vistas button { padding: 0 10px; font-size: 13px; }
 }

@@ -75,7 +75,7 @@ end $$;
 
 -- Rifa actual. Luego la fecha, la hora, el aporte y los ganadores se cambian desde la web.
 insert into public.rifas (id, nombre, lema, fecha, precio, premios, activa)
-select 'solidaria-2026', 'Rifa solidaria 2026', 'Este boleto puede cambiar un rumbo', '2026-12-31', 5,
+select 'solidaria-2026', 'Rifa solidaria 2026', 'Este boleto puede cambiar un rumbo', '2027-01-01', 5,
   '[{"puesto":1,"nombre":"Vaso Fluye Cup Pro","detalle":"590 ml","imagen":"assets/rifa/premio-1.png","ganador":null},
     {"puesto":2,"nombre":"Power Bank Xiaomi","detalle":"20000 mAh","imagen":"assets/rifa/premio-2.png","ganador":null},
     {"puesto":3,"nombre":"Audífonos HONOR","detalle":"Choice Earbuds X7 Lite","imagen":"assets/rifa/premio-3.png","ganador":null}]'::jsonb,

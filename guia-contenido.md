@@ -225,8 +225,8 @@ el aviso que aparece al entrar a la web. está en `index.html`: busca `id="popAc
 ### cómo está ahora (rifa rumbo 2.0, diciembre de 2026)
 
 - **imagen:** `assets/popup-rifa-rumbo-2-0.webp` y `.jpg`, copias livianas del original `assets/Pop up - Rifa Rumbo 2.0.png` (que la web no usa).
-- **se oculta solo** después del 31 de diciembre de 2026, 11:59 p. m. (`data-pop-hasta`).
-- **botón "Adquiere tu rifa":** al tocarlo, aparecen dos botones, **WhatsApp** e **Instagram**. los dos llevan el mismo mensaje: "Hola RUMBO, quiero adquirir mi rifa solidaria de S/ 5 para el sorteo del 31 de diciembre."
+- **se oculta solo** después del 1 de enero de 2027, 11:59 p. m. (`data-pop-hasta`).
+- **botón "Adquiere tu rifa":** al tocarlo, aparecen dos botones, **WhatsApp** e **Instagram**. los dos llevan el mismo mensaje: "Hola RUMBO, quiero adquirir mi rifa solidaria de S/ 5 para el sorteo del 1 de enero."
   - **whatsapp en celular:** abre la app con el mensaje escrito. la persona solo toca enviar.
   - **whatsapp en computadora:** abre directo WhatsApp Web con el mensaje escrito. si no tiene sesión, WhatsApp muestra su código QR. si vuelve a tocar el botón, se usa la misma pestaña de WhatsApp que abrió la web, no una nueva.
   - **instagram:** Instagram no deja dejar un mensaje escrito con un enlace. la web lo copia al tocar el botón y la persona lo pega en el chat de @rumbo.ong.
@@ -236,7 +236,7 @@ el aviso que aparece al entrar a la web. está en `index.html`: busca `id="popAc
 | qué | dónde, en `#popActividad` |
 |---|---|
 | mensaje de WhatsApp e Instagram | `data-pop-mensaje="…"` (uno solo para los dos) |
-| fecha en que deja de salir | `data-pop-hasta="2026-12-31T23:59:59-05:00"` |
+| fecha en que deja de salir | `data-pop-hasta="2027-01-01T23:59:59-05:00"` |
 | nombre del anuncio | `data-pop-id` (cámbialo en cada anuncio nuevo) |
 | número de WhatsApp | `href="https://wa.me/51933285212"` del botón de WhatsApp |
 | cuenta de Instagram | `href="https://ig.me/m/rumbo.ong"` del botón de Instagram |

@@ -11,7 +11,7 @@
   // Se muestra mientras responde la base de datos, o si no responde.
   var RESPALDO = {
     nombre: 'Rifa solidaria 2026', lema: 'Este boleto puede cambiar un rumbo',
-    fecha: '2026-12-31', hora: '', canal: 'Instagram', cuenta: '@rumbo.ong',
+    fecha: '2027-01-01', hora: '', canal: 'Instagram', cuenta: '@rumbo.ong',
     canal_url: 'https://www.instagram.com/rumbo.ong/', precio: 5,
     premios: [
       { puesto: 1, nombre: 'Vaso Fluye Cup Pro', detalle: '590 ml', imagen: 'assets/rifa/premio-1.png', ganador: null },
@@ -29,10 +29,10 @@
     m = String(m || '');
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sin conexión. Revisa tu internet e intenta de nuevo.';
     if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
-    if (/rifa_eliminar/i.test(m)) return 'Para eliminar tickets falta ejecutar 05_rifa_eliminar.sql en Supabase.';
+    if (/rifa_(eliminar|renumerar)/i.test(m)) return 'Para esto falta ejecutar 05_rifa_eliminar.sql en Supabase.';
     if (/could not find the function|does not exist|schema cache/i.test(m)) return 'La rifa aún no está conectada a la base de datos. Falta ejecutar 04_rifa.sql en Supabase.';
     if (/row-level security|permission denied/i.test(m)) return 'No tienes permiso para hacer esto.';
-    return m;
+    return m.replace(/\b0+(?=[1-9])/g, '');   // la base escribe 020001 y la web 20001
   }
   function q(p) { return p.then(function (r) { if (r.error) throw new Error(falla(r.error.message)); return r.data; }); }
 
@@ -41,7 +41,7 @@
   };
 
   var DEMO = (function () {
-    var K = 'rumbo-rifa-demo-4', d = null;
+    var K = 'rumbo-rifa-demo-5', d = null;
     function clave(p) { var s = p, abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; for (var i = 0; i < 11; i++) s += abc[Math.floor(Math.random() * 31)]; return s; }
     function guardar() { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } }
     function agregar(p, n) {
@@ -54,9 +54,9 @@
     try { d = JSON.parse(localStorage.getItem(K)); } catch (e) { /* sin almacenamiento */ }
     if (!d || !d.tickets) {
       d = { evento: JSON.parse(JSON.stringify(RESPALDO)), tickets: [] };
-      agregar({ nombres: 'María Elena', apellidos: 'García Quispe', whatsapp: '900000001', red_social: 'maria.ejemplo', promotor: 'Sheyla Campos', area: 'General', cantidad: 3, estado: 'pagado', metodo_pago: 'YAPE' }, 200001);
-      agregar({ nombres: 'José Luis', apellidos: 'Núñez Ramos', whatsapp: '900000002', promotor: 'Junior Julón', area: 'Finanzas', cantidad: 1, estado: 'pendiente', metodo_pago: '' }, 200004);
-      agregar({ nombres: 'Ana Lucía', apellidos: 'Torres Vega', whatsapp: '900000003', promotor: 'Sheyla Campos', area: 'General', cantidad: 2, estado: 'pagado', metodo_pago: 'PLIN' }, 200005);
+      agregar({ nombres: 'María Elena', apellidos: 'García Quispe', whatsapp: '900000001', red_social: 'maria.ejemplo', promotor: 'Sheyla Campos', area: 'General', cantidad: 3, estado: 'pagado', metodo_pago: 'YAPE' }, 20001);
+      agregar({ nombres: 'José Luis', apellidos: 'Núñez Ramos', whatsapp: '900000002', promotor: 'Junior Julón', area: 'Finanzas', cantidad: 1, estado: 'pendiente', metodo_pago: '' }, 20004);
+      agregar({ nombres: 'Ana Lucía', apellidos: 'Torres Vega', whatsapp: '900000003', promotor: 'Sheyla Campos', area: 'General', cantidad: 2, estado: 'pagado', metodo_pago: 'PLIN' }, 20005);
     }
     function norma(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
     function coincide(b, t) { var p = norma(t).split(' '); return norma(b).length >= 2 && norma(b).split(' ').every(function (x) { return p.indexOf(x) >= 0; }); }
@@ -75,7 +75,7 @@
           .map(function (t) { return { numero: t.numero, estado: t.estado, codigo: t.codigo, nombre: t.nombres + ' ' + t.apellidos }; });
       },
       rifa_generar: function (x) {
-        var p = x.p, n = Number(p.desde) || (d.tickets.length ? d.tickets[d.tickets.length - 1].numero : 200000) + 1;
+        var p = x.p, n = Number(p.desde) || (d.tickets.length ? d.tickets[d.tickets.length - 1].numero : 10000) + 1;
         var ocupado = d.tickets.filter(function (t) { return t.numero >= n && t.numero < n + p.cantidad; });
         if (ocupado.length) throw new Error('Ya están ocupados: ' + ocupado.map(function (t) { return T.numero(t.numero); }).join(', '));
         return agregar(p, n);
@@ -92,6 +92,13 @@
         d.tickets = d.tickets.concat(out).sort(function (a, b) { return a.numero - b.numero; });
         guardar();
         return out;
+      },
+      rifa_renumerar: function (x) {
+        var t = d.tickets.find(function (y) { return y.numero === x.p_de; });
+        if (d.tickets.some(function (y) { return y.numero === x.p_a; })) throw new Error('El número ' + x.p_a + ' ya está ocupado.');
+        t.numero = x.p_a;
+        d.tickets.sort(function (a, b) { return a.numero - b.numero; });
+        guardar();
       },
       rifa_eliminar: function (x) {
         var g = d.evento.premios.filter(function (p) { return x.p_numeros.indexOf(p.ganador) >= 0; });
@@ -130,7 +137,9 @@
     a.href = img.url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
   }
   function poner(cont, t, formato) {
+    var turno = cont._turno = (cont._turno || 0) + 1;
     return T.imagen(t, C.rifa, formato).then(function (i) {
+      if (turno !== cont._turno) { URL.revokeObjectURL(i.url); return i; } // ya se pidió otra vista
       var viejo = cont.dataset.url;
       cont.innerHTML = '<img src="' + i.url + '" alt="Ticket número ' + T.numero(t.numero) + ' a nombre de ' + esc(t.nombre) + '">';
       cont.dataset.url = i.url;
