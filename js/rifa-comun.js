@@ -30,6 +30,7 @@
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sin conexión. Revisa tu internet e intenta de nuevo.';
     if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
     if (/rifa_(eliminar|renumerar)/i.test(m)) return 'Para esto falta ejecutar 05_rifa_eliminar.sql en Supabase.';
+    if (/rifa_guardar_promotores/i.test(m)) return 'Para guardar los correlativos falta ejecutar 06_rifa_promotores.sql en Supabase.';
     if (/could not find the function|does not exist|schema cache/i.test(m)) return 'La rifa aún no está conectada a la base de datos. Falta ejecutar 04_rifa.sql en Supabase.';
     if (/row-level security|permission denied/i.test(m)) return 'No tienes permiso para hacer esto.';
     return m.replace(/\b0+(?=[1-9])/g, '');   // la base escribe 020001 y la web 20001
@@ -108,6 +109,7 @@
         guardar();
         return antes - d.tickets.length;
       },
+      rifa_guardar_promotores: function (x) { d.promotores = x.p; guardar(); },
       rifa_guardar_evento: function (x) {
         var p = x.p, mal = Object.keys(p.ganadores).filter(function (k) { return p.ganadores[k] && !d.tickets.some(function (t) { return t.numero === p.ganadores[k] && t.estado === 'pagado'; }); });
         if (mal.length) throw new Error('No hay un ticket pagado con este número: ' + mal.map(function (k) { return p.ganadores[k]; }).join(', '));
@@ -121,6 +123,7 @@
     return {
       rpc: function (n, p) { return new Promise(function (ok) { ok(fn[n](p || {})); }); },
       equipo: function () { return Promise.resolve(equipo); },
+      promotores: function () { return Promise.resolve(d.promotores || []); },
       sesion: function () { return Promise.resolve(null); }, entrar: function () { return Promise.resolve(yo); }, salir: function () { return Promise.resolve(); },
       tickets: function () { return Promise.resolve(d.tickets.slice()); },
       cambiar: function (t, c) { Object.assign(d.tickets.find(function (x) { return x.numero === t.numero; }), c); guardar(); return Promise.resolve(); }

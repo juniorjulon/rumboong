@@ -278,6 +278,28 @@ section[id] { scroll-margin-top: 60px; }
   .rf-tabla.eligiendo .c-ape, .rf-tabla.eligiendo .c-nom, .rf-tabla.eligiendo .c-prom { grid-column: 2 / -1; }
 }
 
+/* ── Promotores ── */
+.rf-proms { max-width: 860px; }
+.rf-proms h2 { font-size: 20px; font-weight: 800; }
+.rf-proms > p { font-size: 15px; line-height: 1.6; color: var(--ink-soft); margin: 6px 0 16px; max-width: 68ch; }
+.rf-proms .alert { margin-bottom: 16px; }
+.rf-prom { display: grid; grid-template-columns: 1.2fr 150px 1.2fr 90px; gap: 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.rf-prom.cab { font-family: var(--font-display); font-weight: 600; font-size: 13px; color: var(--ink-soft); }
+.rf-prom strong { font-family: var(--font-display); font-weight: 700; font-size: 15px; }
+.rf-prom label > span, .rf-prom .sig > span { display: none; }
+.rf-prom .sig { font-family: var(--font-display); font-weight: 700; color: var(--rumbo-navy); font-variant-numeric: tabular-nums; }
+.rf-prom [aria-invalid] { border-color: #B3261E; }
+.rf-proms .nota { margin-top: 16px; }
+@media (max-width: 640px) {
+  .rf-prom { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px 10px; padding: 14px 0; }
+  .rf-prom strong, .rf-prom .sig { grid-row: 1; grid-column: 1 / -1; }
+  .rf-prom.cab { display: none; }
+  .rf-prom label > span { display: block; font-size: 13px; color: var(--ink-soft); margin-bottom: 4px; }
+  .rf-prom .sig { justify-self: end; font-size: 14px; }
+  .rf-prom .sig > span { display: inline; font-weight: 400; color: var(--ink-soft); }
+  .rf-prom label { grid-row: 2; }
+}
+
 /* ── Pantallas táctiles: nada menor de 44 px, y letra de 16 px para que el iPhone no agrande la página al escribir ── */
 .topbar .logo { flex: none; }
 .rf-modal .form-input, .rf-modal .form-select { font-size: 16px; min-height: 46px; }
@@ -290,7 +312,7 @@ section[id] { scroll-margin-top: 60px; }
 @media (max-width: 400px) {
   .topbar { gap: 10px; }
   .rf-cab h1 { font-size: 22px; }
-  .rf-tabs button { font-size: 13px; padding: 12px 3px; }
+  .rf-tabs button { font-size: 12.5px; padding: 12px 3px; }
   .rf-modos button { font-size: 13px; gap: 5px; }
   .rf-modos button i { font-size: 16px; }
   .topbar .logo img { width: 92px; }
