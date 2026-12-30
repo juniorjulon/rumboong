@@ -18,24 +18,46 @@
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'rumbo-rifa-sesion', storage: window.sessionStorage, detectSessionInUrl: false }
   });
 
+  // null si la tabla o la función todavía no existe en Supabase
+  function opcional(p, nombre) {
+    return p.then(function (r) {
+      if (r.error && nombre.test(r.error.message)) return null;
+      if (r.error) throw new Error(falla(r.error.message));
+      return r.data;
+    });
+  }
+  // { yo, gente }. Sin acceso: { yo: null }. null: falta 07_rifa_configuracion.sql
+  function acceso() {
+    return db.rpc('rifa_equipo').then(function (r) {
+      if (r.error && /rifa_equipo/.test(r.error.message)) return null;
+      if (r.error) throw new Error(falla(r.error.message));
+      return r.data || { yo: null, gente: [] };
+    });
+  }
+
   // Lo que el equipo hace en la base de datos. Supabase exige una sesión activa.
   if (db) Object.assign(D, {
     rpc: function (n, p) { return q(db.rpc(n, p || {})); },
-    equipo: function () { return q(db.from('miembros').select('id, nombre').eq('activo', true).order('orden').order('nombre')); },
-    // null: todavía no se ejecutó 06_rifa_promotores.sql, se usa la tabla inicial
-    promotores: function () {
-      return db.from('rifa_promotores').select('miembro_id, area, desde').then(function (r) {
-        if (r.error && /rifa_promotores/.test(r.error.message)) return null;
-        if (r.error) throw new Error(falla(r.error.message));
-        return r.data;
+    // Todas las personas del panel, activas o no: [{ id, nombre, activo }]
+    equipo: function () {
+      return acceso().then(function (a) {
+        return a ? a.gente : q(db.from('miembros').select('id, nombre, activo').eq('activo', true).order('orden').order('nombre'));
       });
     },
+    promotores: function () { return opcional(db.from('rifa_promotores').select('*'), /rifa_promotores/); },
+    // null: todavía no se ejecutó 07_rifa_configuracion.sql
+    ajustes: function () { return opcional(db.from('rifa_ajustes').select('areas, pagos, mensaje').maybeSingle(), /rifa_ajustes/); },
     sesion: function () { return db.auth.getSession().then(function (r) { return r.data.session ? D.yo(r.data.session.user) : null; }); },
     entrar: function (correo, clave) {
       return q(db.auth.signInWithPassword({ email: correo, password: clave })).then(function (d) { return D.yo(d.user); })
-        .then(function (yo) { if (!yo) throw new Error('Tu usuario no está vinculado a un integrante activo. Pide ayuda al administrador del panel.'); return yo; });
+        .then(function (yo) { if (!yo) throw new Error('Tu usuario no tiene acceso a la rifa. Pide a coordinación que te marque como promotor.'); return yo; });
     },
-    yo: function (u) { return q(db.from('miembros').select('id, nombre, es_coordinador, es_admin').eq('user_id', u.id).eq('activo', true).maybeSingle()); },
+    // Entran los integrantes activos y los promotores de la rifa, aunque estén inactivos en el panel
+    yo: function (u) {
+      return acceso().then(function (a) {
+        return a ? a.yo : q(db.from('miembros').select('id, nombre, es_coordinador, es_admin').eq('user_id', u.id).eq('activo', true).maybeSingle());
+      });
+    },
     salir: function () { return db.auth.signOut({ scope: 'local' }); },
     tickets: function () { // Supabase entrega 1000 filas por pedido
       var todo = [];
@@ -56,16 +78,22 @@
   /* =================================================================
      VISTA DEL EQUIPO
      ================================================================= */
-  var E = { yo: null, tab: 'generar', tickets: [], equipo: [], guardados: [] };
+  var E = { yo: null, tab: 'generar', tickets: [], equipo: [], guardados: [], ajustes: null };
+  function coordina() { return !!(E.yo.es_coordinador || E.yo.es_admin); }
   var caja = $('#vistaEquipo');
 
   function completo(t) { return Object.assign({}, t, { nombre: T.nombre(t.nombres + ' ' + t.apellidos) }); }
-  // Sin emojis: WhatsApp Web los mostraba como un signo de interrogación
-  function mensaje(l) {
-    return 'Hola ' + T.nombre(l[0].nombres).split(' ')[0] + ', gracias por apoyar a RUMBO.\n\n' +
-      (l.length === 1 ? 'Tu ticket es el N° ' + T.numero(l[0].numero) + '.' : 'Tus tickets son: ' + l.map(function (t) { return T.numero(t.numero); }).join(', ') + '.') +
-      '\n' + (l.length === 1 ? 'Míralo y descárgalo' : 'Míralos y descárgalos') + ' aquí: ' + T.SITIO + '?t=' + (l.length === 1 ? l[0].codigo : l[0].compra) +
-      '\n\nEl sorteo es el ' + T.fechaLarga(C.rifa.fecha).toLowerCase() + (C.rifa.hora ? ', ' + C.rifa.hora : '') + ', en vivo por ' + C.rifa.canal + ' ' + C.rifa.cuenta + '. ¡Mucha suerte!';
+  // Sin emojis: WhatsApp Web los mostraba como un signo de interrogación. Se cambia en Configuración.
+  var MENSAJE = 'Hola {nombre}, gracias por apoyar a RUMBO.\n\n{tickets}\nMira y descarga aquí: {enlace}\n\nEl sorteo es el {sorteo}, en vivo por {canal}. ¡Mucha suerte!';
+  function mensaje(l, plantilla) {
+    var uno = l.length === 1, v = {
+      nombre: T.nombre(l[0].nombres).split(' ')[0],
+      tickets: uno ? 'Tu ticket es el N° ' + T.numero(l[0].numero) + '.' : 'Tus tickets son: ' + l.map(function (t) { return T.numero(t.numero); }).join(', ') + '.',
+      enlace: T.SITIO + '?t=' + (uno ? l[0].codigo : l[0].compra),
+      sorteo: T.fechaLarga(C.rifa.fecha).toLowerCase() + (C.rifa.hora ? ', ' + C.rifa.hora : ''),
+      canal: C.rifa.canal + ' ' + C.rifa.cuenta
+    };
+    return (plantilla || (E.ajustes && E.ajustes.mensaje) || MENSAJE).replace(/\{(nombre|tickets|enlace|sorteo|canal)\}/g, function (_, k) { return v[k]; });
   }
   function wsp(l) { var n = l[0].whatsapp; return C.wsp(n.length === 9 ? '51' + n : n, mensaje(l)); }
   function deCompra(t) { return E.tickets.filter(function (x) { return x.compra === t.compra && x.estado !== 'anulado'; }); }
@@ -87,35 +115,43 @@
 
   function abrirEquipo(yo) {
     E.yo = yo;
-    return Promise.all([traer(), D.equipo().then(function (l) { E.equipo = l; }), D.promotores().then(function (l) { E.guardados = l; })]).then(function () {
-      var coord = yo.es_coordinador || yo.es_admin;
-      caja.innerHTML = '<div class="rf-cab"><h1>Tickets de la rifa</h1><span class="quien">' + esc(yo.nombre) + '</span><button class="btn btn-line btn-sm" type="button" id="salir">Salir</button></div>' +
-        '<div class="rf-tabs"><button type="button" data-t="generar">Generar</button><button type="button" data-t="tickets">Base de datos</button><button type="button" data-t="importar">Importar</button>' + (coord ? '<button type="button" data-t="promotores">Promotores</button><button type="button" data-t="evento">Evento</button>' : '') + '</div><div id="eCuerpo"></div>';
-      $('#salir').onclick = function () { D.salir().then(function () { E.yo = null; E.tickets = []; E.equipo = []; E.tab = 'generar'; login(); }); };
-      $$('.rf-tabs button', caja).forEach(function (b) { b.onclick = function () { E.tab = b.dataset.t; pintarTab(); window.scrollTo(0, 0); }; });
+    return Promise.all([traer(), D.equipo().then(function (l) { E.equipo = l; }), D.promotores().then(function (l) { E.guardados = l; }), D.ajustes().then(function (a) { E.ajustes = a; })]).then(function () {
+      var coord = coordina();
+      caja.innerHTML = '<div class="rf-cab"><h1>Tickets de la rifa</h1><span class="quien">' + esc(yo.nombre) + '</span>' + (coord ? '<button class="rf-ajustes" type="button" data-t="config" aria-label="Configuración" title="Configuración">' + icono('settings') + '</button>' : '') + '<button class="btn btn-line btn-sm" type="button" id="salir">Salir</button></div>' +
+        '<div class="rf-tabs"><button type="button" data-t="generar">Generar</button><button type="button" data-t="tickets">Base de datos</button><button type="button" data-t="importar">Importar</button>' + (coord ? '<button type="button" data-t="resumen">Resumen</button>' : '') + '</div><div id="eCuerpo"></div>';
+      $('#salir').onclick = function () { D.salir().then(function () { E.yo = null; E.tickets = []; E.equipo = []; E.guardados = []; E.ajustes = null; E.tab = 'generar'; login(); }); };
+      $$('[data-t]', caja).forEach(function (b) { b.onclick = function () { E.tab = b.dataset.t; pintarTab(); window.scrollTo(0, 0); }; });
       pintarTab();
     });
   }
   function pintarTab() {
-    $$('.rf-tabs button', caja).forEach(function (b) { b.classList.toggle('on', b.dataset.t === E.tab); if (b.dataset.t === E.tab) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-    ({ generar: vGenerar, tickets: vTickets, importar: vImportar, promotores: vPromotores, evento: vEvento })[E.tab]($('#eCuerpo'));
+    $$('[data-t]', caja).forEach(function (b) { b.classList.toggle('on', b.dataset.t === E.tab); if (b.dataset.t === E.tab) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    ({ generar: vGenerar, tickets: vTickets, importar: vImportar, resumen: vResumen, config: vConfig })[E.tab]($('#eCuerpo'));
   }
 
   /* ---------- Generar ---------- */
-  // Lista de promotores: integrantes activos del equipo (panel, Equipo)
-  function promotores(elegido) {
-    var l = E.equipo.map(function (m) { return m.nombre; });
-    if (l.indexOf(elegido) < 0) l.push(elegido);
-    return l.sort(function (a, b) { return a.localeCompare(b, 'es'); }).map(function (n) { return '<option value="' + esc(n) + '"' + (n === elegido ? ' selected' : '') + '>' + esc(n || 'Sin dato') + '</option>'; }).join('');
+  function porNombre(a, b) { return a.localeCompare(b, 'es'); }
+  function opciones(l, elegido, vacio) { // agrega el valor actual si ya no está en la lista
+    if (elegido && l.indexOf(elegido) < 0) l = l.concat(elegido);
+    return (vacio ? '<option value="">' + vacio + '</option>' : '') + l.map(function (n) { return '<option value="' + esc(n) + '"' + (n === elegido ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
   }
-  // La hoja dice "Sheyla": si solo una persona del equipo se llama así, se guarda su nombre completo
+  // Promotores de la rifa, en orden alfabético
+  function promotores(elegido, vacio) {
+    var l = correlativos().map(function (p) { return p.nombre; });
+    if (elegido && l.indexOf(elegido) < 0) l.push(elegido);
+    return opciones(l.sort(porNombre), elegido, vacio);
+  }
+  // La hoja dice "Sheyla": si solo un promotor (o una persona del panel) se llama así, se guarda su nombre completo
   function norma(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
   function promotorDeHoja(x) {
-    var b = norma(x), l = E.equipo.filter(function (m) { var n = norma(m.nombre); return b && (n === b || n.indexOf(b + ' ') === 0); });
+    var b = norma(x);
+    function buscar(l) { return l.filter(function (m) { var n = norma(m.nombre); return b && (n === b || n.indexOf(b + ' ') === 0); }); }
+    var l = buscar(correlativos());
+    if (!l.length) l = buscar(E.equipo);
     return l.length === 1 ? l[0].nombre : x;
   }
-  // Área y primer número con los que empezó la rifa, por primer nombre. Lo que se guarda en la
-  // pestaña Promotores (tabla rifa_promotores) reemplaza a esto.
+  // Área y primer número con los que empezó la rifa, por primer nombre. Solo se usa
+  // mientras falte 07_rifa_configuracion.sql: después manda la tabla rifa_promotores.
   var INICIAL = {
     junior:   ['General & Finanzas', 10001], sheyla:   ['General', 20001],      lucerito: ['Marketing', 30001],
     breinner: ['Operaciones', 40001],        maria:    ['Operaciones', 50001],  blanca:   ['GdA', 60001],
@@ -124,12 +160,17 @@
     jeharet:  ['Operaciones', 130001],       alicia:   ['GdA', 140001],         mishelle: ['GdA', 150001]
   };
   function clave(promotor) { return norma(promotor).split(' ')[0]; }
-  // [{ id, nombre, area, desde, hasta }]. El correlativo termina donde empieza el siguiente, o a los 10 000 números.
-  function correlativos() {
-    var l = E.equipo.map(function (m) {
+  // Todas las personas del panel: [{ id, nombre, activo, promotor, area, desde }]
+  function personas() {
+    return E.equipo.map(function (m) {
       var g = (E.guardados || []).find(function (x) { return x.miembro_id === m.id; }), i = INICIAL[clave(m.nombre)] || ['', null];
-      return { id: m.id, nombre: m.nombre, area: g ? g.area : i[0], desde: g ? g.desde : i[1] };
+      if (!E.ajustes) return { id: m.id, nombre: m.nombre, activo: m.activo, promotor: m.activo, area: g ? g.area : i[0], desde: g ? g.desde : i[1] };
+      return { id: m.id, nombre: m.nombre, activo: m.activo, promotor: !!g && g.promotor, area: g ? g.area : '', desde: g ? g.desde : null };
     });
+  }
+  // Solo los promotores, con el fin de su correlativo: donde empieza el siguiente, o a los 10 000 números
+  function correlativos() {
+    var l = personas().filter(function (p) { return p.promotor; });
     l.forEach(function (p) {
       p.hasta = p.desde && l.reduce(function (h, x) { return x.desde > p.desde ? Math.min(h, x.desde - 1) : h; }, p.desde + 9999);
     });
@@ -138,6 +179,14 @@
   function delPromotor(nombre) { return correlativos().find(function (p) { return norma(p.nombre) === norma(nombre); }) || { area: '', desde: null }; }
   // Ventas a su nombre. "Sheyla", como en la hoja, cuenta para Sheyla Campos.
   function ventasDe(promotor) { return E.tickets.filter(function (t) { return norma(promotorDeHoja(t.promotor)) === norma(promotor); }); }
+  // Igual que rifa_normalizar en Supabase: "General & Finanzas" y "general finanzas" son la misma área
+  function claveArea(a) { return norma(a).replace(/[^a-z0-9]+/g, ' ').trim(); }
+  // Las guardadas más las que ya usan los promotores o los tickets
+  function areas() {
+    var vistas = {};
+    return ((E.ajustes && E.ajustes.areas) || []).concat(correlativos().map(function (p) { return p.area; }), E.tickets.map(function (t) { return t.area; }))
+      .filter(function (a) { var k = claveArea(a); return k && !vistas[k] && (vistas[k] = 1); }).sort(porNombre);
+  }
   // Si no tiene un área, usa la de su última venta
   function areaDe(promotor) {
     var p = delPromotor(promotor), l = ventasDe(promotor).filter(function (t) { return t.area; });
@@ -157,15 +206,17 @@
   function duenoDe(numero) { // de quién es el correlativo donde cae un número
     return correlativos().find(function (p) { return p.desde && numero >= p.desde && numero <= p.hasta; });
   }
+  function pagos() { return E.ajustes && E.ajustes.pagos.length ? E.ajustes.pagos : ['YAPE', 'PLIN', 'EFECTIVO', 'BANCO']; }
   function vGenerar(c) {
+    var yoVendo = correlativos().find(function (p) { return p.id === E.yo.id; }); // sale marcado si es promotor
     c.innerHTML = '<div class="rf-gen"><form class="card" novalidate>' +
       '<div class="campo"><label class="rf-label" for="g-nom">Nombres</label><input class="form-input" id="g-nom" maxlength="80" autocomplete="off"></div>' +
       '<div class="campo"><label class="rf-label" for="g-ape">Apellidos</label><input class="form-input" id="g-ape" maxlength="80" autocomplete="off"></div>' +
       '<div class="grid2"><div class="campo"><label class="rf-label" for="g-wsp">Nro. de celular</label><input class="form-input" id="g-wsp" type="tel" inputmode="tel" maxlength="18" autocomplete="off" placeholder="987 654 321"></div>' +
       '<div class="campo"><label class="rf-label" for="g-red">Instagram o Facebook</label><input class="form-input" id="g-red" maxlength="80" autocomplete="off" placeholder="Opcional"></div></div>' +
       '<div class="campo"><label class="rf-label" for="g-can">Cantidad de tickets</label><div class="rf-cant"><button type="button" data-d="-1" aria-label="Quitar uno">−</button><input class="form-input" id="g-can" inputmode="numeric" value="1" maxlength="3"><button type="button" data-d="1" aria-label="Agregar uno">+</button></div></div>' +
-      '<div class="campo"><label class="rf-label" for="g-pago">Transferencia</label><select class="form-select" id="g-pago"><option>YAPE</option><option>PLIN</option><option>EFECTIVO</option><option>BANCO</option><option value="">Aún no paga</option></select></div>' +
-      '<div class="campo"><label class="rf-label" for="g-prom">Vendido por (promotor)</label><select class="form-select" id="g-prom">' + promotores(E.yo.nombre) + '</select></div>' +
+      '<div class="campo"><label class="rf-label" for="g-pago">Transferencia</label><select class="form-select" id="g-pago">' + opciones(pagos()) + '<option value="">Aún no paga</option></select></div>' +
+      '<div class="campo"><label class="rf-label" for="g-prom">Vendido por (promotor)</label><select class="form-select" id="g-prom">' + promotores(yoVendo ? yoVendo.nombre : '', yoVendo ? '' : 'Elige un promotor') + '</select></div>' +
       '<div class="campo"><label class="rf-label" for="g-fecha">Fecha de venta</label><input class="form-input" id="g-fecha" type="date" value="' + R.F.hoy() + '"></div>' +
       '<div class="campo"><label class="rf-label" for="g-desde">Número del ticket</label><input class="form-input" id="g-desde" inputmode="numeric" maxlength="6" autocomplete="off" aria-describedby="g-nota"><div class="ayuda" id="g-nota"></div></div>' +
       '<div class="rf-total"><span>Total</span><strong id="g-total"></strong></div>' +
@@ -179,8 +230,8 @@
     function nota() {
       var l = ocupados(), a = desde(), n = cantidad(), e = $('#g-nota');
       var quien = R.primerNombre($('#g-prom').value), d = a && duenoDe(a);
-      e.classList.toggle('mal', !a || l.length > 0);
-      e.textContent = !a ? (delPromotor($('#g-prom').value).desde ? '' : quien + ' no tiene un correlativo. ') + 'Escribe el número del ticket.' : l.length ? yaOcupados(l) + ' Elige otro.' :
+      e.classList.toggle('mal', !a && !!$('#g-prom').value || l.length > 0);
+      e.textContent = !a && !$('#g-prom').value ? 'Se propone solo cuando eliges al promotor.' : !a ? (delPromotor($('#g-prom').value).desde ? '' : quien + ' no tiene un correlativo. ') + 'Escribe el número del ticket.' : l.length ? yaOcupados(l) + ' Elige otro.' :
         (n > 1 ? 'Se crearán del ' + a + ' al ' + (a + n - 1) + '. ' : '') + (a === siguiente($('#g-prom').value, n) ? 'Es el que sigue en el correlativo de ' + quien + '. Puedes cambiarlo.' :
           d && d.nombre !== $('#g-prom').value ? 'Está libre, pero es del correlativo de ' + d.nombre + '.' : 'Está libre.');
     }
@@ -234,7 +285,7 @@
     alDia();
   }
   // Quién vendió. Si otra cuenta lo registró, también se dice.
-  function registro(t) { return t.miembros ? t.miembros.nombre : t.creado_por && t.creado_por === E.yo.id ? E.yo.nombre : ''; }
+  function registro(t) { var m = E.equipo.find(function (x) { return x.id === t.creado_por; }); return m ? m.nombre : t.miembros ? t.miembros.nombre : t.creado_por && t.creado_por === E.yo.id ? E.yo.nombre : ''; }
   function vendedor(t) { var x = registro(t); return 'Vendido por <strong>' + esc(t.promotor || 'sin dato') + '</strong>' + (x ? '. Registrado con la cuenta de ' + esc(x) : ''); }
   var FORMAS = [['historia', 'Vertical'], ['boleto', 'Horizontal'], ['qr', 'Solo QR']];
   function icono(n) { return '<i class="ti ti-' + n + '" aria-hidden="true"></i> '; }
@@ -293,7 +344,7 @@
   function vTickets(c) {
     c.innerHTML = '<div class="rf-kpis"></div><div class="rf-filtros"><input class="form-input" id="t-q" type="search" placeholder="Buscar por orden, nombre, celular o promotor" aria-label="Buscar tickets">' +
       '<select class="form-select" id="t-e" aria-label="Estado"><option value="">Todos los estados</option><option value="pagado">Pagados</option><option value="pendiente">Pago pendiente</option><option value="anulado">Anulados</option></select>' +
-      '<button class="btn btn-line" type="button" id="t-csv"><i class="ti ti-table-export" aria-hidden="true"></i> Exportar</button>' + (E.yo.es_coordinador || E.yo.es_admin ? '<button class="btn btn-line rf-borrar" type="button" id="t-del"><i class="ti ti-trash" aria-hidden="true"></i> Eliminar</button>' : '') + '</div><div class="rf-sel" hidden></div><div class="rf-tabla-w"></div>';
+      '<button class="btn btn-line" type="button" id="t-csv"><i class="ti ti-table-export" aria-hidden="true"></i> Exportar</button>' + (coordina() ? '<button class="btn btn-line rf-borrar" type="button" id="t-del"><i class="ti ti-trash" aria-hidden="true"></i> Eliminar</button>' : '') + '</div><div class="rf-sel" hidden></div><div class="rf-tabla-w"></div>';
     var sel = null; // números marcados para eliminar; null: sin seleccionar
     function lista() {
       var b = norma($('#t-q').value.trim()), e = $('#t-e').value;
@@ -404,13 +455,18 @@
     $('[data-bajar]', d).onclick = function () { descargarVarios([t], formato, this); };
   }
   function editarTicket(t, listo) {
-    var coord = E.yo.es_coordinador || E.yo.es_admin;
+    var coord = coordina();
     var d = dialogo('<form novalidate><h2>Corregir ticket N° ' + T.numero(t.numero) + '</h2>' +
       (coord ? '<div class="campo"><label class="rf-label" for="m-numero">Número del ticket</label><input class="form-input" id="m-numero" inputmode="numeric" maxlength="6" autocomplete="off" value="' + t.numero + '"><div class="ayuda">Si lo cambias, el QR sigue siendo el mismo. Vuelve a enviar la imagen, porque la anterior tiene el número viejo.</div></div>' : '') + '<div class="rf-campos">' + [['nombres', 'Nombres'], ['apellidos', 'Apellidos'], ['whatsapp', 'Nro. de celular'], ['red_social', 'Instagram o Facebook'], ['promotor', 'Vendido por (promotor)'], ['area', 'Área'], ['fecha_venta', 'Fecha de venta'], ['metodo_pago', 'Transferencia']].map(function (x) {
-      if (x[0] === 'promotor') return '<div class="campo"><label class="rf-label" for="m-promotor">' + x[1] + '</label><select class="form-select" id="m-promotor">' + promotores(t.promotor) + '</select></div>';
-      return '<div class="campo"><label class="rf-label" for="m-' + x[0] + '">' + x[1] + '</label><input class="form-input" id="m-' + x[0] + '" maxlength="' + (x[0] === 'metodo_pago' ? 40 : 80) + '"' + (x[0] === 'fecha_venta' ? ' type="date"' : '') + ' value="' + esc(t[x[0]]) + '"></div>';
+      if (x[0] === 'area') return '<div class="campo"><label class="rf-label" for="m-area">Área</label><select class="form-select" id="m-area">' + opciones(areas(), t.area, 'Sin área') + '</select></div>';
+      if (x[0] === 'metodo_pago') return '<div class="campo"><label class="rf-label" for="m-metodo_pago">Transferencia</label><select class="form-select" id="m-metodo_pago">' + opciones(pagos(), t.metodo_pago, 'Sin dato') + '</select></div>';
+      if (x[0] === 'promotor') return '<div class="campo"><label class="rf-label" for="m-promotor">' + x[1] + '</label><select class="form-select" id="m-promotor">' + promotores(t.promotor, t.promotor ? '' : 'Sin dato') + '</select></div>';
+      return '<div class="campo"><label class="rf-label" for="m-' + x[0] + '">' + x[1] + '</label><input class="form-input" id="m-' + x[0] + '" maxlength="80"' + (x[0] === 'fecha_venta' ? ' type="date"' : '') + ' value="' + esc(t[x[0]]) + '"></div>';
     }).join('') + '</div><p class="rf-error" role="alert" hidden></p><div class="btns"><button class="btn btn-primary" type="submit">Guardar</button><button class="btn btn-line" type="button" data-cerrar>Cancelar</button></div></form>');
-    $('#m-promotor').onchange = function () { $('#m-area').value = areaDe(this.value) || $('#m-area').value; };
+    $('#m-promotor').onchange = function () {
+      var a = claveArea(areaDe(this.value)), o = $$('#m-area option').find(function (x) { return a && claveArea(x.value) === a; });
+      if (o) o.selected = true;
+    };
     $('form', d).onsubmit = function (e) {
       e.preventDefault();
       var n = { nombres: $('#m-nombres').value.trim(), apellidos: $('#m-apellidos').value.trim(), whatsapp: $('#m-whatsapp').value.replace(/\D/g, ''), red_social: $('#m-red_social').value.trim(), promotor: $('#m-promotor').value.trim(), area: $('#m-area').value.trim(), fecha_venta: $('#m-fecha_venta').value || t.fecha_venta, metodo_pago: $('#m-metodo_pago').value.trim() };
@@ -494,67 +550,218 @@
     };
   }
 
-  /* ---------- Evento ---------- */
-  /* ---------- Correlativo y área de cada promotor ---------- */
-  function vPromotores(c) {
+  /* ---------- Resumen: cuánto se recaudó por área y por promotor ---------- */
+  function vResumen(c) {
     function pintar() {
-      var l = correlativos().sort(function (a, b) { return (a.desde || 1e7) - (b.desde || 1e7) || a.nombre.localeCompare(b.nombre, 'es'); });
-      var libre = l.reduce(function (h, p) { return Math.max(h, p.desde || 0); }, 0);
-      libre = Math.floor((libre + 9999) / 10000) * 10000 + 1; // la siguiente decena de mil
-      var areas = l.map(function (p) { return p.area; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort();
-      c.innerHTML = '<form class="rf-proms" novalidate><h2>Correlativo de cada promotor</h2><p>El número que se propone al generar sigue al mayor de su correlativo. Los cambios valen para los tickets nuevos: los ya vendidos no cambian.</p>' +
-        (E.guardados ? '' : '<div class="alert alert-r">Para guardar cambios aquí falta ejecutar 06_rifa_promotores.sql en Supabase. Mientras tanto se usa esta tabla.</div>') +
+      var l = E.tickets.filter(function (t) { return t.estado !== 'anulado'; }), nombres = {};
+      areas().forEach(function (a) { nombres[claveArea(a)] = a; });
+      function suma(l) {
+        var pag = l.filter(function (t) { return t.estado === 'pagado'; }).length;
+        return { n: l.length, pag: pag * C.rifa.precio, pen: (l.length - pag) * C.rifa.precio };
+      }
+      // base: nombres que salen aunque no tengan ventas
+      function tabla(titulo, columna, base, deTicket, vacio) {
+        var g = {};
+        base.forEach(function (n) { if (n) g[n] = []; });
+        l.forEach(function (t) { var n = deTicket(t) || vacio; (g[n] = g[n] || []).push(t); });
+        var filas = Object.keys(g).map(function (n) { return Object.assign({ nombre: n }, suma(g[n])); })
+          .sort(function (a, b) { return b.pag - a.pag || b.pen - a.pen || porNombre(a.nombre, b.nombre); });
+        var max = Math.max.apply(null, [1].concat(filas.map(function (f) { return f.pag; }))), t = suma(l);
+        return '<section><h2>' + titulo + '</h2><table class="rf-suma"><thead><tr><th scope="col">' + columna + '</th><th scope="col">Tickets</th><th scope="col">Recaudado</th><th scope="col">Por cobrar</th></tr></thead><tbody>' +
+          filas.map(function (f) { return '<tr><th scope="row">' + esc(f.nombre) + '<span class="barra" aria-hidden="true"><i style="width:' + (f.pag / max * 100).toFixed(1) + '%"></i></span></th><td>' + f.n + '</td><td class="pag">' + R.soles(f.pag) + '</td><td>' + (f.pen ? R.soles(f.pen) : '0') + '</td></tr>'; }).join('') +
+          '</tbody><tfoot><tr><th scope="row">Total</th><td>' + t.n + '</td><td class="pag">' + R.soles(t.pag) + '</td><td>' + (t.pen ? R.soles(t.pen) : '0') + '</td></tr></tfoot></table></section>';
+      }
+      var t = suma(l);
+      c.innerHTML = '<div class="rf-kpis"><div><strong>' + R.soles(t.pag) + '</strong>recaudado</div><div><strong>' + R.soles(t.pen) + '</strong>por cobrar</div><div><strong>' + t.n + '</strong>tickets vendidos</div></div>' +
+        '<div class="rf-resumen">' + tabla('Por área', 'Área', areas(), function (t) { return nombres[claveArea(t.area)]; }, 'Sin área') +
+        tabla('Por promotor', 'Promotor', correlativos().map(function (p) { return p.nombre; }), function (t) { return promotorDeHoja(t.promotor); }, 'Sin promotor') + '</div>' +
+        '<p class="rf-nota">Recaudado cuenta los tickets pagados y por cobrar los pendientes, con el aporte de ' + R.soles(C.rifa.precio) + ' por ticket. Los anulados no cuentan. El área es la que quedó guardada en cada ticket.</p>';
+    }
+    pintar();
+    traer().then(function () { if (E.tab === 'resumen' && document.contains(c)) pintar(); }).catch(function (e) { R.toast(e.message, 'error'); });
+  }
+
+  /* ---------- Configuración (ícono junto a Salir, solo coordinación) ---------- */
+  function vConfig(c) {
+    var SECS = [['evento', 'Evento', cEvento], ['promotores', 'Promotores', cPromotores], ['areas', 'Áreas', cAreas], ['ventas', 'Pagos y mensaje', cVentas]];
+    c.innerHTML = '<div class="rf-config"><h2>Configuración</h2>' + (E.ajustes ? '' : '<div class="alert alert-r">Para usar toda la configuración falta ejecutar 07_rifa_configuracion.sql en Supabase. Mientras tanto solo puedes guardar la fecha, la hora, el aporte y los ganadores.</div>') +
+      '<div class="rf-secs">' + SECS.map(function (s) { return '<button type="button" data-c="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>' +
+      SECS.map(function (s) { return '<section id="c-' + s[0] + '" hidden></section>'; }).join('') + '</div>';
+    // Las cuatro quedan dibujadas: pasar de una a otra no pierde lo que se estaba escribiendo
+    function ver(k) {
+      E.seccion = k;
+      SECS.forEach(function (s) { $('#c-' + s[0]).hidden = s[0] !== k; });
+      $$('[data-c]', c).forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.c === k); });
+    }
+    $$('[data-c]', c).forEach(function (b) { b.onclick = function () { ver(b.dataset.c); }; });
+    SECS.forEach(function (s) { s[2]($('#c-' + s[0])); });
+    ver(E.seccion || 'evento');
+  }
+  var PIE = '<p class="rf-error" role="alert" hidden></p>';
+  function guardarBtn(libre) { return '<button class="btn btn-primary btn-lg" type="submit"' + (libre || E.ajustes ? '' : ' disabled') + '>Guardar cambios</button>' + PIE; }
+  // accion() devuelve una promesa; si falla, el mensaje sale bajo el botón
+  function alGuardar(c, accion) {
+    $('form', c).onsubmit = function (e) {
+      e.preventDefault();
+      var b = $('button[type=submit]', c), err = $('.rf-error', c);
+      err.hidden = true;
+      function mal(m) { err.hidden = false; err.textContent = m; }
+      var p = accion(mal);
+      if (!p) return;
+      ocupado(b, true);
+      p.catch(function (x) { mal(x.message); }).then(function () { ocupado(b, false); });
+    };
+  }
+
+  function cEvento(c) {
+    var r = C.rifa, off = E.ajustes ? '' : ' disabled';
+    function campo(id, nombre, valor, max, extra) { return '<div class="campo"><label class="rf-label" for="' + id + '">' + nombre + '</label><input class="form-input" id="' + id + '" maxlength="' + max + '" value="' + esc(valor) + '"' + (extra || '') + '></div>'; }
+    c.innerHTML = '<form class="rf-evento" novalidate><h3>Sorteo</h3><div class="grid2">' + campo('v-fecha', 'Fecha del sorteo', r.fecha, 10, ' type="date"') + campo('v-hora', 'Hora', r.hora, 20, ' placeholder="8:00 p. m."') + '</div>' +
+      campo('v-precio', 'Aporte por ticket (S/)', r.precio, 8, ' inputmode="decimal"') +
+      '<h3>Textos del ticket y de la página</h3>' + campo('v-nombre', 'Nombre de la rifa', r.nombre, 60, off) + campo('v-lema', 'Lema', r.lema, 80, off) +
+      '<div class="grid2">' + campo('v-canal', 'Red donde se transmite', r.canal, 30, off) + campo('v-cuenta', 'Cuenta', r.cuenta, 60, off) + '</div>' + campo('v-url', 'Enlace de la cuenta', r.canal_url, 300, ' type="url"' + off) +
+      '<h3>Premios</h3><p>Aquí cambias los textos. Las fotos de los premios se cambian aparte.</p>' +
+      r.premios.map(function (p) { return '<div class="grid2">' + campo('v-n' + p.puesto, T.premio(p), p.nombre, 60, off) + campo('v-d' + p.puesto, 'Detalle', p.detalle, 60, off) + '</div>'; }).join('') +
+      '<h3>Tickets ganadores</h3><p>Complétalo después del sorteo. El número y el nombre corto aparecen en la web, y quien busque ese ticket verá que ganó.</p>' +
+      r.premios.map(function (p) { return campo('v-g' + p.puesto, esc(T.premio(p) + ': ' + p.nombre), p.ganador ? T.numero(p.ganador) : '', 6, ' inputmode="numeric" placeholder="Número ganador"'); }).join('') + guardarBtn(true) + '</form>';
+    alGuardar(c, function (mal) {
+      var g = {}, premios = {}, falta = '', precio = Number($('#v-precio').value.replace(',', '.'));
+      function v(id) { return $('#' + id).value.trim(); }
+      if (!v('v-fecha') || !(precio > 0)) return mal('Revisa la fecha y el aporte.');
+      r.premios.forEach(function (p) {
+        g[p.puesto] = Number(v('v-g' + p.puesto).replace(/\D/g, '')) || null;
+        premios[p.puesto] = { nombre: v('v-n' + p.puesto), detalle: v('v-d' + p.puesto) };
+        if (!premios[p.puesto].nombre) falta = 'Escribe el nombre de cada premio.';
+      });
+      var nums = Object.keys(g).map(function (k) { return g[k]; }).filter(Boolean);
+      if (nums.some(function (n, i) { return nums.indexOf(n) !== i; })) return mal('Un mismo ticket aparece en dos premios. Revisa los números.');
+      if (!v('v-nombre') || !v('v-lema') || !v('v-canal') || !v('v-cuenta')) falta = 'Completa el nombre, el lema, la red y la cuenta.';
+      if (!/^https:\/\/\S+$/.test(v('v-url'))) falta = falta || 'El enlace de la cuenta debe empezar con https://';
+      if (falta) return mal(falta);
+      var p = { fecha: v('v-fecha'), hora: v('v-hora'), precio: precio, ganadores: g };
+      if (E.ajustes) Object.assign(p, { nombre: v('v-nombre'), lema: v('v-lema'), canal: v('v-canal'), cuenta: v('v-cuenta'), canal_url: v('v-url'), premios: premios });
+      return D.rpc('rifa_guardar_evento', { p: p }).then(C.cargarEvento).then(function () { r = C.rifa; R.toast('Cambios guardados. Ya se ven en la web y en los tickets.'); });
+    });
+  }
+
+  function cPromotores(c) {
+    function pintar() {
+      var l = personas().sort(function (a, b) { return b.promotor - a.promotor || (a.promotor ? (a.desde || 1e7) - (b.desde || 1e7) : 0) || porNombre(a.nombre, b.nombre); });
+      c.innerHTML = '<form class="rf-proms" novalidate><h3>Promotores de esta rifa</h3><p>Marca a quienes venden. Salen todas las personas registradas en el panel, activas o no. Quien esté marcado puede entrar aquí con su correo y contraseña del panel, aunque esté inactivo, y ve la lista de compradores.</p>' +
         '<div class="rf-prom cab" aria-hidden="true"><span>Promotor</span><span>Primer número</span><span>Área</span><span>Siguiente</span></div>' +
         l.map(function (p) {
-          var sig = siguiente(p.nombre, 1);
-          return '<div class="rf-prom" data-id="' + esc(p.id) + '"><strong>' + esc(p.nombre) + '</strong>' +
+          return '<div class="rf-prom' + (p.promotor ? '' : ' no') + '" data-id="' + esc(p.id) + '"><label class="quien"><input type="checkbox" data-k="promotor"' + (p.promotor ? ' checked' : '') + '><strong>' + esc(p.nombre) + '</strong>' + (p.activo ? '' : '<em>Inactivo en el panel</em>') + '</label>' +
             '<label><span>Primer número</span><input class="form-input" data-k="desde" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="Primer número de ' + esc(p.nombre) + '" placeholder="Ninguno" value="' + (p.desde || '') + '"></label>' +
-            '<label><span>Área</span><input class="form-input" data-k="area" list="p-areas" maxlength="80" autocomplete="off" aria-label="Área de ' + esc(p.nombre) + '" value="' + esc(p.area) + '"></label>' +
-            '<div class="sig"><span>Siguiente </span>' + (sig || 'Ninguno') + '</div></div>';
-        }).join('') + '<datalist id="p-areas">' + areas.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist>' +
-        '<p class="nota">Para un promotor nuevo está libre desde el ' + libre + '. Aquí salen los integrantes activos: se agregan o se desactivan en el <a href="panel.html">panel</a>, en Equipo.</p>' +
-        '<button class="btn btn-primary btn-lg" type="submit"' + (E.guardados ? '' : ' disabled') + '>Guardar cambios</button><p class="rf-error" role="alert" hidden></p></form>';
-      $('form', c).onsubmit = guardar;
-    }
-    function guardar(e) {
-      e.preventDefault();
-      var b = $('button[type=submit]', c), err = $('.rf-error', c), vistos = {}, m = '';
-      var p = $$('.rf-prom[data-id]', c).map(function (f) {
-        var i = $('[data-k=desde]', f), x = i.value.trim(), n = /^\d+$/.test(x) ? Number(x) : 0, quien = $('strong', f).textContent;
-        i.removeAttribute('aria-invalid');
-        var mal = x && !n ? 'El primer número de ' + quien + ' no es válido.' : n && vistos[n] ? vistos[n] + ' y ' + quien + ' tienen el mismo primer número.' : '';
-        if (mal) i.setAttribute('aria-invalid', 'true');
-        m = m || mal; if (n) vistos[n] = quien;
-        return { miembro_id: f.dataset.id, area: $('[data-k=area]', f).value.trim(), desde: n || null };
+            '<label><span>Área</span><select class="form-select" data-k="area" aria-label="Área de ' + esc(p.nombre) + '">' + opciones(areas(), p.area, 'Sin área') + '</select></label>' +
+            '<div class="sig"><span>Siguiente </span>' + (p.promotor && siguiente(p.nombre, 1) || 'Ninguno') + '</div></div>';
+        }).join('') + '<p class="nota">El número que se propone al generar sigue al mayor del correlativo de cada promotor. Si desmarcas a alguien, sus tickets vendidos se quedan a su nombre. Para registrar a una persona nueva usa el <a href="panel.html">panel</a>, en Equipo.</p>' + guardarBtn() + '</form>';
+      $$('[data-k=promotor]', c).forEach(function (x) {
+        x.onchange = function () {
+          var f = x.closest('.rf-prom'), i = $('[data-k=desde]', f);
+          f.classList.toggle('no', !x.checked);
+          if (!x.checked || i.value) return;
+          var max = $$('.rf-prom[data-id]', c).reduce(function (h, y) { return Math.max(h, Number($('[data-k=desde]', y).value) || 0); }, 0);
+          i.value = Math.min(999999, Math.floor((max + 9999) / 10000) * 10000 + 1); // la siguiente decena de mil libre
+        };
       });
-      err.hidden = !m; err.textContent = m;
-      if (m) return;
-      ocupado(b, true);
-      D.rpc('rifa_guardar_promotores', { p: p }).then(function () { E.guardados = p; if (document.contains(b)) pintar(); R.toast('Correlativos guardados.'); })
-        .catch(function (x) { ocupado(b, false); err.hidden = false; err.textContent = x.message; });
+      alGuardar(c, guardar);
+    }
+    function guardar(mal) {
+      var vistos = {}, m = '', antes = personas(), pasan = [];
+      var p = $$('.rf-prom[data-id]', c).map(function (f) {
+        var i = $('[data-k=desde]', f), x = i.value.trim(), n = /^\d+$/.test(x) ? Number(x) : 0, quien = $('strong', f).textContent, si = $('[data-k=promotor]', f).checked;
+        i.removeAttribute('aria-invalid');
+        var e = !si ? '' : x && !n ? 'El primer número de ' + quien + ' no es válido.' : n && vistos[n] ? vistos[n] + ' y ' + quien + ' tienen el mismo primer número.' : '';
+        if (e) i.setAttribute('aria-invalid', 'true');
+        m = m || e; if (si && n) vistos[n] = quien;
+        var fila = { miembro_id: f.dataset.id, promotor: si, area: $('[data-k=area]', f).value, desde: n || null };
+        var a = antes.find(function (y) { return y.id === fila.miembro_id; });
+        var otros = si && fila.area && claveArea(a.area) !== claveArea(fila.area) ? ventasDe(quien).filter(function (t) { return claveArea(t.area) !== claveArea(fila.area); }) : [];
+        if (otros.length) pasan.push({ fila: fila, quien: quien, tickets: otros.map(function (t) { return t.numero; }) });
+        return fila;
+      });
+      if (m) return mal(m);
+      return (pasan.length ? preguntar(pasan) : Promise.resolve(true)).then(function (sigue) {
+        return sigue && D.rpc('rifa_guardar_promotores', { p: p }).then(function () {
+          E.guardados = p;
+          return Promise.all([traer(), D.promotores().then(function (l) { E.guardados = l; })]).catch(function () { /* ya se guardó */ });
+        }).then(function () { if (document.contains(c)) { pintar(); cAreas($('#c-areas')); } R.toast('Promotores guardados.'); });
+      });
+    }
+    // Un cambio de área vale para los tickets nuevos. Los ya vendidos solo pasan si se acepta.
+    function preguntar(pasan) {
+      return new Promise(function (ok) {
+        var si = false, d = dialogo('<h2>¿Pasar también los tickets vendidos?</h2><p class="rf-ayuda">Los tickets nuevos ya saldrán con el área nueva. Estos ya están vendidos con otra área:</p><ul class="rf-lista">' +
+          pasan.map(function (x) { return '<li><strong>' + esc(x.quien) + '</strong> ' + cuantos(x.tickets.length) + ' a ' + esc(x.fila.area) + '</li>'; }).join('') + '</ul>' +
+          '<div class="btns rf-tres"><button class="btn btn-primary" type="button" data-r="todos">Sí, pasarlos</button><button class="btn btn-line" type="button" data-r="nuevos">No, solo los nuevos</button><button class="btn btn-line" type="button" data-cerrar>Cancelar</button></div>');
+        $$('[data-r]', d).forEach(function (b) {
+          b.onclick = function () { si = true; if (b.dataset.r === 'todos') pasan.forEach(function (x) { x.fila.tickets = x.tickets; }); d.close(); };
+        });
+        d.addEventListener('close', function () { ok(si); });
+      });
     }
     pintar();
   }
 
-  function vEvento(c) {
-    c.innerHTML = '<form class="rf-evento" novalidate><div class="grid2"><div class="campo"><label class="rf-label" for="v-fecha">Fecha del sorteo</label><input class="form-input" id="v-fecha" type="date" value="' + esc(C.rifa.fecha) + '"></div>' +
-      '<div class="campo"><label class="rf-label" for="v-hora">Hora</label><input class="form-input" id="v-hora" maxlength="20" placeholder="8:00 p. m." value="' + esc(C.rifa.hora) + '"></div></div>' +
-      '<div class="campo"><label class="rf-label" for="v-precio">Aporte por ticket (S/)</label><input class="form-input" id="v-precio" inputmode="decimal" value="' + esc(C.rifa.precio) + '"></div>' +
-      '<h2>Tickets ganadores</h2><p>Complétalo después del sorteo. El número y el nombre corto aparecen en la web, y quien busque ese ticket verá que ganó.</p>' +
-      C.rifa.premios.map(function (p) { return '<div class="campo"><label class="rf-label" for="v-g' + p.puesto + '">' + esc(T.premio(p) + ': ' + p.nombre) + '</label><input class="form-input" id="v-g' + p.puesto + '" inputmode="numeric" maxlength="6" placeholder="Número ganador" value="' + (p.ganador ? T.numero(p.ganador) : '') + '"></div>'; }).join('') +
-      '<button class="btn btn-primary btn-lg" type="submit">Guardar cambios</button><p class="rf-error" role="alert" hidden></p></form>';
-    $('form', c).onsubmit = function (e) {
-      e.preventDefault();
-      var b = $('button', this), err = $('.rf-error', this), g = {}, precio = Number($('#v-precio').value.replace(',', '.'));
-      if (!$('#v-fecha').value || !(precio > 0)) { err.hidden = false; err.textContent = 'Revisa la fecha y el aporte.'; return; }
-      C.rifa.premios.forEach(function (p) { g[p.puesto] = Number($('#v-g' + p.puesto).value.replace(/\D/g, '')) || null; });
-      var nums = Object.keys(g).map(function (k) { return g[k]; }).filter(Boolean);
-      if (nums.some(function (n, i) { return nums.indexOf(n) !== i; })) { err.hidden = false; err.textContent = 'Un mismo ticket aparece en dos premios. Revisa los números.'; return; }
-      err.hidden = true; ocupado(b, true);
-      D.rpc('rifa_guardar_evento', { p: { fecha: $('#v-fecha').value, hora: $('#v-hora').value.trim(), precio: precio, ganadores: g } })
-        .then(C.cargarEvento).then(function () { R.toast('Cambios guardados. Ya se ven en la web y en los tickets.'); })
-        .catch(function (x) { err.hidden = false; err.textContent = x.message; }).then(function () { ocupado(b, false); });
-    };
+  function cAreas(c) {
+    function uso(a) {
+      var k = claveArea(a), p = correlativos().filter(function (x) { return claveArea(x.area) === k; }).length, t = E.tickets.filter(function (x) { return claveArea(x.area) === k; }).length;
+      return { n: p + t, texto: [p && p + (p === 1 ? ' promotor' : ' promotores'), t && cuantos(t)].filter(Boolean).join(' y ') || 'Sin uso' };
+    }
+    function fila(a) {
+      var u = a ? uso(a) : { n: 0, texto: 'Nueva' };
+      return '<div class="rf-area" data-antes="' + esc(a) + '"><input class="form-input" maxlength="80" autocomplete="off" aria-label="' + (a ? 'Nombre del área ' + esc(a) : 'Nombre del área nueva') + '" value="' + esc(a) + '"><span>' + u.texto + '</span>' +
+        '<button type="button" class="quitar" aria-label="Quitar ' + esc(a || 'el área nueva') + '"' + (u.n ? ' disabled title="Tiene promotores o tickets"' : ' title="Quitar"') + '>' + icono('trash') + '</button></div>';
+    }
+    c.innerHTML = '<form class="rf-proms rf-areas" novalidate><h3>Áreas</h3><p>Al cambiar un nombre se corrige también en sus promotores y en sus tickets vendidos. Para juntar dos áreas, escribe el mismo nombre en las dos. Solo se puede quitar un área sin uso.</p><div class="lista">' + areas().map(fila).join('') + '</div>' +
+      '<button class="btn btn-line" type="button" id="a-mas">' + icono('plus') + 'Agregar área</button>' + guardarBtn() + '</form>';
+    $('#a-mas').onclick = function () { $('.lista', c).insertAdjacentHTML('beforeend', fila('')); $('.rf-area:last-child input', c).focus(); };
+    $('.lista', c).onclick = function (e) { var b = e.target.closest('.quitar'); if (b) b.closest('.rf-area').remove(); };
+    alGuardar(c, function (mal) {
+      var p = $$('.rf-area', c).map(function (f) { return { antes: f.dataset.antes, nombre: $('input', f).value.trim() }; }).filter(function (x) { return x.antes || x.nombre; });
+      if (p.some(function (x) { return !claveArea(x.nombre); })) return mal('Escribe el nombre de cada área.');
+      var vistas = {}, juntas = p.filter(function (x) {
+        var k = claveArea(x.nombre), ya = vistas[k];
+        if (ya) x.nombre = ya; else vistas[k] = x.nombre; // al juntar queda como se escribió primero
+        return ya;
+      });
+      if (juntas.some(function (x) { return !x.antes; })) return mal('Esa área ya está en la lista: ' + juntas[0].nombre + '.');
+      return (juntas.length ? confirmar(juntas) : Promise.resolve(true)).then(function (si) {
+        return si && D.rpc('rifa_guardar_areas', { p: p }).then(function () {
+          return Promise.all([traer(), D.promotores().then(function (l) { E.guardados = l; }), D.ajustes().then(function (a) { E.ajustes = a; })]);
+        }).then(function () { if (document.contains(c)) { cAreas(c); cPromotores($('#c-promotores')); } R.toast('Áreas guardadas.'); });
+      });
+    });
+    function confirmar(l) {
+      return new Promise(function (ok) {
+        var si = false, d = dialogo('<h2>¿Juntar estas áreas?</h2><p class="rf-ayuda">Sus promotores y sus tickets quedarán en una sola área y después no se podrán separar: <strong>' + esc(l.map(function (x) { return x.nombre; }).join(', ')) + '</strong>.</p>' +
+          '<div class="btns"><button class="btn btn-line" type="button" data-cerrar>Cancelar</button><button class="btn btn-primary" type="button" id="a-si">Sí, juntar</button></div>');
+        $('#a-si').onclick = function () { si = true; d.close(); };
+        d.addEventListener('close', function () { ok(si); });
+      });
+    }
+  }
+
+  function cVentas(c) {
+    var off = E.ajustes ? '' : ' disabled', actual = (E.ajustes && E.ajustes.mensaje) || MENSAJE;
+    c.innerHTML = '<form class="rf-evento" novalidate><h3>Formas de pago</h3><p>Una por línea. Salen al generar un ticket, en Transferencia. "Aún no paga" siempre está.</p>' +
+      '<label class="rf-label" for="c-pagos">Formas de pago</label><textarea class="form-textarea" id="c-pagos" rows="5"' + off + '>' + esc(pagos().join('\n')) + '</textarea>' +
+      '<h3>Mensaje de WhatsApp</h3><p>Las palabras entre llaves se llenan solas: {nombre}, {tickets}, {enlace}, {sorteo} y {canal}. No uses emojis, porque algunos WhatsApp los muestran como un signo de interrogación.</p>' +
+      '<label class="rf-label" for="c-msj">Mensaje</label><textarea class="form-textarea" id="c-msj" rows="8" maxlength="1000"' + off + '>' + esc(actual) + '</textarea>' +
+      '<button class="btn btn-line btn-sm rf-volver" type="button" id="c-orig"' + off + '>Volver al mensaje original</button><div class="rf-previa"><strong>Así llega</strong><p id="c-previa"></p></div>' + guardarBtn() + '</form>';
+    function previa() { $('#c-previa').textContent = mensaje([{ nombres: 'María', numero: 20001, compra: 'EJEMPLO' }, { numero: 20002 }], $('#c-msj').value.trim() || MENSAJE); }
+    $('#c-msj').oninput = previa;
+    $('#c-orig').onclick = function () { $('#c-msj').value = MENSAJE; previa(); };
+    previa();
+    alGuardar(c, function (mal) {
+      var l = $('#c-pagos').value.split('\n').map(function (x) { return x.trim(); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }), m = $('#c-msj').value.trim();
+      if (!l.length) return mal('Escribe al menos una forma de pago.');
+      if (l.some(function (x) { return x.length > 40; })) return mal('Cada forma de pago puede tener hasta 40 letras.');
+      if (m && m.indexOf('{enlace}') < 0) return mal('El mensaje debe incluir {enlace}, para que la persona vea su ticket.');
+      if (/[\u2190-\u21ff\u2600-\u27bf\u2b00-\u2bff\ud83c-\ud83e]/.test(m)) return mal('Quita los emojis del mensaje.');
+      var p = { pagos: l, mensaje: m === MENSAJE ? '' : m };
+      return D.rpc('rifa_guardar_ajustes', { p: p }).then(function () { Object.assign(E.ajustes, p); R.toast('Cambios guardados.'); });
+    });
   }
 
   /* =================================================================

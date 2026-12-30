@@ -30,7 +30,7 @@
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sin conexión. Revisa tu internet e intenta de nuevo.';
     if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
     if (/rifa_(eliminar|renumerar)/i.test(m)) return 'Para esto falta ejecutar 05_rifa_eliminar.sql en Supabase.';
-    if (/rifa_guardar_promotores/i.test(m)) return 'Para guardar los correlativos falta ejecutar 06_rifa_promotores.sql en Supabase.';
+    if (/rifa_(guardar_(promotores|areas|ajustes)|ajustes|promotores|equipo)/i.test(m)) return 'Para esto falta ejecutar 07_rifa_configuracion.sql en Supabase.';
     if (/could not find the function|does not exist|schema cache/i.test(m)) return 'La rifa aún no está conectada a la base de datos. Falta ejecutar 04_rifa.sql en Supabase.';
     if (/row-level security|permission denied/i.test(m)) return 'No tienes permiso para hacer esto.';
     return m.replace(/\b0+(?=[1-9])/g, '');   // la base escribe 020001 y la web 20001
@@ -42,7 +42,7 @@
   };
 
   var DEMO = (function () {
-    var K = 'rumbo-rifa-demo-5', d = null;
+    var K = 'rumbo-rifa-demo-6', d = null;
     function clave(p) { var s = p, abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; for (var i = 0; i < 11; i++) s += abc[Math.floor(Math.random() * 31)]; return s; }
     function guardar() { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } }
     function agregar(p, n) {
@@ -55,6 +55,8 @@
     try { d = JSON.parse(localStorage.getItem(K)); } catch (e) { /* sin almacenamiento */ }
     if (!d || !d.tickets) {
       d = { evento: JSON.parse(JSON.stringify(RESPALDO)), tickets: [] };
+      d.ajustes = { areas: ['General', 'General & Finanzas', 'Marketing', 'Operaciones'], pagos: ['YAPE', 'PLIN', 'EFECTIVO', 'BANCO'], mensaje: '' };
+      d.promotores = [{ miembro_id: 'd0', promotor: true, area: 'General & Finanzas', desde: 10001 }, { miembro_id: 'd1', promotor: true, area: 'General', desde: 20001 }];
       agregar({ nombres: 'María Elena', apellidos: 'García Quispe', whatsapp: '900000001', red_social: 'maria.ejemplo', promotor: 'Sheyla Campos', area: 'General', cantidad: 3, estado: 'pagado', metodo_pago: 'YAPE' }, 20001);
       agregar({ nombres: 'José Luis', apellidos: 'Núñez Ramos', whatsapp: '900000002', promotor: 'Junior Julón', area: 'Finanzas', cantidad: 1, estado: 'pendiente', metodo_pago: '' }, 20004);
       agregar({ nombres: 'Ana Lucía', apellidos: 'Torres Vega', whatsapp: '900000003', promotor: 'Sheyla Campos', area: 'General', cantidad: 2, estado: 'pagado', metodo_pago: 'PLIN' }, 20005);
@@ -109,21 +111,37 @@
         guardar();
         return antes - d.tickets.length;
       },
-      rifa_guardar_promotores: function (x) { d.promotores = x.p; guardar(); },
+      rifa_guardar_promotores: function (x) {
+        d.promotores = x.p.map(function (f) {
+          d.tickets.forEach(function (t) { if ((f.tickets || []).indexOf(t.numero) >= 0) t.area = f.area; });
+          return { miembro_id: f.miembro_id, promotor: f.promotor, area: f.area, desde: f.desde };
+        });
+        guardar();
+      },
+      rifa_guardar_areas: function (x) {
+        var a = {}, vistas = {};
+        x.p.forEach(function (f) { if (f.antes) a[norma(f.antes)] = f.nombre; });
+        d.promotores.concat(d.tickets).forEach(function (o) { o.area = a[norma(o.area)] || o.area; });
+        d.ajustes.areas = x.p.map(function (f) { return f.nombre; }).filter(function (n) { return !vistas[norma(n)] && (vistas[norma(n)] = 1); });
+        guardar();
+      },
+      rifa_guardar_ajustes: function (x) { Object.assign(d.ajustes, x.p); guardar(); },
       rifa_guardar_evento: function (x) {
         var p = x.p, mal = Object.keys(p.ganadores).filter(function (k) { return p.ganadores[k] && !d.tickets.some(function (t) { return t.numero === p.ganadores[k] && t.estado === 'pagado'; }); });
         if (mal.length) throw new Error('No hay un ticket pagado con este número: ' + mal.map(function (k) { return p.ganadores[k]; }).join(', '));
         d.evento.fecha = p.fecha || d.evento.fecha; d.evento.hora = p.hora; d.evento.precio = p.precio || d.evento.precio;
-        d.evento.premios.forEach(function (y) { y.ganador = p.ganadores[y.puesto]; });
+        ['nombre', 'lema', 'canal', 'cuenta', 'canal_url'].forEach(function (k) { d.evento[k] = p[k] || d.evento[k]; });
+        d.evento.premios.forEach(function (y) { Object.assign(y, (p.premios || {})[y.puesto]); y.ganador = p.ganadores[y.puesto]; });
         guardar();
       }
     };
-    var equipo = ['Junior Julón', 'Sheyla Campos', 'Mariana Martínez'].map(function (n, i) { return { id: 'd' + i, nombre: n }; });
+    var equipo = ['Junior Julón', 'Sheyla Campos', 'Mariana Martínez', 'Carla Valderrama'].map(function (n, i) { return { id: 'd' + i, nombre: n, activo: i < 3 }; });
     var yo = { id: 'd0', nombre: 'Junior Julón', es_coordinador: true };
     return {
       rpc: function (n, p) { return new Promise(function (ok) { ok(fn[n](p || {})); }); },
       equipo: function () { return Promise.resolve(equipo); },
-      promotores: function () { return Promise.resolve(d.promotores || []); },
+      promotores: function () { return Promise.resolve(JSON.parse(JSON.stringify(d.promotores))); },
+      ajustes: function () { return Promise.resolve(JSON.parse(JSON.stringify(d.ajustes))); },
       sesion: function () { return Promise.resolve(null); }, entrar: function () { return Promise.resolve(yo); }, salir: function () { return Promise.resolve(); },
       tickets: function () { return Promise.resolve(d.tickets.slice()); },
       cambiar: function (t, c) { Object.assign(d.tickets.find(function (x) { return x.numero === t.numero; }), c); guardar(); return Promise.resolve(); }
